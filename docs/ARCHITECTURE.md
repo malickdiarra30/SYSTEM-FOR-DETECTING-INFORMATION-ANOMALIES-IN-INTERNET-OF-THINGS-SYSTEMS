@@ -37,7 +37,7 @@ M_IDS — монолитное приложение **Django**, организо
 │ DataSource · TrainedModel · PredictionSet · ActivityLog │
 └─────────────────────────────────────────────────────────────┘
 
-text
+```text
 
 ---
 
@@ -68,6 +68,7 @@ text
 | `/fusion/results/<session_id>/` | `fusion_results` | Результаты объединения |
 
 ---
+```
 
 ## Два режима объединения
 
@@ -106,7 +107,7 @@ FusionEngine(predictions_dir, split='Test', classes, threshold, metric)
 ▼
 FusionSession (результаты JSON) → fusion_results.html
 
-text
+```text
 
 ### Путь B — объединение на других данных + обучение
 DataSource (UNSW / Edge / CSV / network)
@@ -122,8 +123,9 @@ predictions_ML.csv · predictions_Zeek.csv · predictions_Expert.csv
 │
 ▼
 FusionEngine(...) → результаты → FusionSession
+```
 
-text
+```text
 
 ---
 
@@ -140,7 +142,7 @@ text
 | `ActivityLog` | Журнал активности | `user`, `activity_type`, `description`, `status`, `session` |
 
 ---
-
+```
 ## Движок объединения (`fusion_engine.py`)
 
 `FusionEngine` принимает:
