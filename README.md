@@ -47,7 +47,7 @@ python manage.py runserver --noreload
 Подробная установка — в docs/INSTALL.md.
 
 Структура проекта
-text
+```text
 M_IDS/
 ├── detection_app/              # Основное приложение Django
 │   ├── views.py                # Представления (панель, конфигурация, результаты, объединение)
@@ -74,6 +74,7 @@ M_IDS/
 ├── manage.py
 ├── requirements.txt
 └── .gitignore
+```
 Использование
 1. ML-анализ на UNSW-NB15 (обучение)
 Выбор данных → UNSW-NB15 (Обучение)
