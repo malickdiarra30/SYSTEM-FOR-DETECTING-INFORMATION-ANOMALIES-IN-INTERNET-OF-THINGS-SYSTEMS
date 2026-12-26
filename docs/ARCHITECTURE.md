@@ -83,7 +83,7 @@ M_IDS — монолитное приложение **Django**, организо
 
 Потоки данных
 Путь A — объединение на предобученных прогнозах
-text
+```text
 DataSource (Edge-IIoTset)
    │
    ▼
@@ -100,7 +100,8 @@ FusionEngine(predictions_dir, split='Test', classes, threshold, metric)
    ▼
 FusionSession (результаты JSON) → fusion_results.html
 Путь B — объединение на других данных + обучение
-text
+```
+```text
 DataSource (UNSW / Edge / CSV / network)
    │
    ▼
@@ -114,6 +115,7 @@ predictions_ML.csv · predictions_Zeek.csv · predictions_Expert.csv
    │
    ▼
 FusionEngine(...) → результаты → FusionSession
+```
 Модели данных
 Модель	Роль	Ключевые поля
 AnalysisSession	Сессия анализа (ML, Zeek, Expert, объединение)	analysis_name, method, data_source, status, progress, parameters, results, metrics, threshold, confidence_metric
