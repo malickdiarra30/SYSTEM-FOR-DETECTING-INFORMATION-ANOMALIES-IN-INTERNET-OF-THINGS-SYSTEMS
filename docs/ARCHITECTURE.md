@@ -38,6 +38,7 @@ M_IDS — монолитное приложение **Django**, организо
 │  AnalysisSession · AnalysisResult · FusionSession           │
 │  DataSource · TrainedModel · PredictionSet · ActivityLog    │
 └─────────────────────────────────────────────────────────────┘
+```
 Маршруты (detection_app/urls.py)
 Маршрут	Представление	Роль
 /	dashboard	Панель управления
@@ -61,7 +62,7 @@ M_IDS — монолитное приложение **Django**, организо
 /fusion/custom/	fusion_custom_config	Объединение с порогом T — путь B (другие данные)
 /fusion/custom/run/	fusion_custom_run	Запуск объединения B
 /fusion/results/<session_id>/	fusion_results	Результаты объединения
-```
+
 Два режима объединения
 1. Агрегация без порога (aggregation_results)
 Вычисляет 2-из-3, объединение, R-precision, R-F1

@@ -43,7 +43,7 @@ python manage.py migrate
 # 5. Запустить сервер (--noreload рекомендуется под Windows)
 python manage.py runserver --noreload
 Открыть http://127.0.0.1:8000/ в браузере.
-
+```
 Подробная установка — в docs/INSTALL.md.
 
 Структура проекта
