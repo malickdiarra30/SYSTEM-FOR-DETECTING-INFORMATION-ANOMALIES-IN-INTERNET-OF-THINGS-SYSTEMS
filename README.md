@@ -30,7 +30,6 @@
 git clone https://github.com/malickdiarra30/SYSTEM-FOR-DETECTING-INFORMATION-ANOMALIES-IN-INTERNET-OF-THINGS-SYSTEMS.git
 cd SYSTEM-FOR-DETECTING-INFORMATION-ANOMALIES-IN-INTERNET-OF-THINGS-SYSTEMS
 
-```
 # 2. Создать виртуальное окружение
 python -m venv venv-interface
 .\venv-interface\Scripts\Activate.ps1
@@ -48,7 +47,7 @@ python manage.py runserver --noreload
 Подробная установка — в docs/INSTALL.md.
 
 Структура проекта
-```text
+text
 M_IDS/
 ├── detection_app/              # Основное приложение Django
 │   ├── views.py                # Представления (панель, конфигурация, результаты, объединение)
@@ -90,7 +89,7 @@ M_IDS/
 Шаг 3: отчёт (подробный), формат (HTML), визуализации
 
 Отслеживание прогресса → детальные результаты
-```
+
 2. Объединение с порогом T (путь A — предобученные прогнозы)
 Объединение → Наши данные (предобученные)
 
