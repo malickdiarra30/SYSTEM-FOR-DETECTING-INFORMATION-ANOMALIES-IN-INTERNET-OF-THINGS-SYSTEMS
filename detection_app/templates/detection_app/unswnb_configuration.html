@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка анализа UNSW-NB15{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-database me-2"></i>
+                        Настройка анализа UNSW-NB15
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            {% if 'train' in data_type %}
+                            <strong>Обучение новой модели:</strong> Будет обучена ML модель на 65,865 записях UNSW-NB15.
+                            {% else %}
+                            <strong>Предобученная модель:</strong> Будет использована предобученная модель на 16,467 записях.
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.train_size.label }}</label>
+                                {{ form.train_size }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.test_size.label }}</label>
+                                {{ form.test_size }}
+                            </div>
+                        </div>
+                        
+                        {% if 'train' in data_type %}
+                        <div class="mb-3">
+                            <label class="form-label">Выбор алгоритма</label>
+                            <select class="form-control">
+                                <option value="stacking">Stacking (GBC + ExtraTrees)</option>
+                                <option value="gbc">Gradient Boosting</option>
+                                <option value="rf">Random Forest</option>
+                                <option value="xgb">XGBoost</option>
+                            </select>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                {% if 'train' in data_type %}
+                                Начать обучение модели
+                                {% else %}
+                                Запустить тестирование
+                                {% endif %}
+                            </button>
+                            <a href="{% url 'detection_app:method_selection' data_type %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

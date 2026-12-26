@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка экспертного анализа сети{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="bi bi-person-badge me-2"></i>
+                        Настройка экспертного анализа сети
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-person-badge me-2"></i>
+                        <strong>Экспертный анализ сети:</strong> Применение экспертных правил для обнаружения атак в сетевом трафике.
+                    </div>
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.data_source.label }}</label>
+                            {{ form.data_source }}
+                        </div>
+                        
+                        <!-- Section pour capture en direct -->
+                        <div id="live-capture-section" class="mb-3 p-3 border rounded">
+                            <h6><i class="bi bi-record-circle me-2"></i>Настройки захвата в реальном времени</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.interface.label }}</label>
+                                    {{ form.interface }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.duration.label }}</label>
+                                    {{ form.duration }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section pour fichier PCAP -->
+                        <div id="pcap-section" class="mb-3 p-3 border rounded" style="display: none;">
+                            <h6><i class="bi bi-file-earmark-arrow-up me-2"></i>Загрузка файла PCAP</h6>
+                            <div class="mb-3">
+                                <label class="form-label">{{ form.pcap_file.label }}</label>
+                                {{ form.pcap_file }}
+                            </div>
+                        </div>
+                        
+                        <!-- Options expert -->
+                        <div class="mb-3 p-3 border rounded bg-light">
+                            <h6><i class="bi bi-gear me-2"></i>Настройки экспертных правил</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Уровень строгости</label>
+                                <select name="expert_strictness" class="form-control">
+                                    <option value="low">Низкий (меньше ложных срабатываний)</option>
+                                    <option value="medium" selected>Средний (рекомендуется)</option>
+                                    <option value="high">Высокий (больше обнаружений)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Типы атак для обнаружения</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attack_types" value="dos" checked>
+                                    <label class="form-check-label">DoS атаки</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attack_types" value="exploit" checked>
+                                    <label class="form-check-label">Эксплуатация уязвимостей</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attack_types" value="recon" checked>
+                                    <label class="form-check-label">Разведка</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attack_types" value="malware">
+                                    <label class="form-check-label">Вредоносное ПО</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.packet_limit.label }}</label>
+                                {{ form.packet_limit }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.protocols.label }}</label>
+                                {{ form.protocols }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.filter_expression.label }}</label>
+                            {{ form.filter_expression }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.detect_anomalies }}
+                                <label class="form-check-label">{{ form.detect_anomalies.label }}</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="generate_alerts" checked>
+                                <label class="form-check-label">Генерировать оповещения</label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить экспертный анализ
+                            </button>
+                            <a href="{% url 'detection_app:method_selection' 'network' %}" 
+                               class="btn btn-outside-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Afficher/masquer les sections selon la source de données
+document.addEventListener('DOMContentLoaded', function() {
+    const dataSourceSelect = document.querySelector('#id_data_source');
+    const liveSection = document.getElementById('live-capture-section');
+    const pcapSection = document.getElementById('pcap-section');
+    
+    function toggleSections() {
+        const value = dataSourceSelect.value;
+        
+        // Masquer toutes les sections
+        liveSection.style.display = 'none';
+        pcapSection.style.display = 'none';
+        
+        // Afficher la section appropriée
+        if (value === 'capture') {
+            liveSection.style.display = 'block';
+        } else if (value === 'pcap') {
+            pcapSection.style.display = 'block';
+        }
+    }
+    
+    if (dataSourceSelect) {
+        dataSourceSelect.addEventListener('change', toggleSections);
+        toggleSections(); // Initialiser
+    }
+});
+</script>
+{% endblock %}

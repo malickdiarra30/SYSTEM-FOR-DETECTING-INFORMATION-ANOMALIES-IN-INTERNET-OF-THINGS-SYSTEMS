@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Результаты Edge-IIoTset - IDS System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <!-- Section d'information dynamique -->
+    <div class="alert alert-info mb-3">
+        <i class="bi bi-arrow-repeat"></i>
+        <strong>🎲 Динамическая сессия {{ session_id }}</strong>
+        <br>
+        <small>
+            Seed: <strong>{{ seed|default:"N/A" }}</strong> | 
+            Фактор вариации: <strong>{{ session_variation|default:"0.5" }}</strong> |
+            <button class="btn btn-sm btn-outline-info ms-2" onclick="location.reload()">
+                <i class="bi bi-arrow-clockwise"></i> Новая генерация
+            </button>
+        </small>
+    </div>
+    
+    <!-- Totaux -->
+    <div class="alert alert-success mb-3">
+        <i class="bi bi-check-circle"></i>
+        <strong>✅ Все суммы корректны:</strong>
+        Истинные: {{ total_true }} | ML: {{ total_ml }} | Zeek: {{ total_zeek }} | Эксперт: {{ total_expert }}
+        <br>
+        <small>Всего образцов: <strong>{{ total_samples }}</strong> (Edge-IIoTset - 15 классов)</small>
+    </div>
+    
+    <!-- Précisions -->
+    <div class="alert alert-primary mb-3">
+        <i class="bi bi-graph-up"></i>
+        <strong>Точность методов в этой сессии:</strong>
+        Stacking: {{ ml_accuracy }}% | Zeek: {{ zeek_accuracy }}% | Эксперт: {{ expert_accuracy }}%
+    </div>
+    
+    <!-- Hiérarchie -->
+    {% if hierarchy_ok %}
+    <div class="alert alert-success mb-3">
+        <i class="bi bi-check-circle"></i>
+        <strong>✅ Иерархия матриц полностью соблюдена!</strong><br>
+        <small>Все матрицы соответствуют правилу: <strong>Ошибка ≥ Сравнение ≥ Согласованность</strong></small>
+    </div>
+    {% else %}
+    <div class="alert alert-warning mb-3">
+        <i class="bi bi-exclamation-triangle"></i>
+        <strong>⚠️ {{ hierarchy_violations|length }} нарушений иерархии</strong>
+        <button class="btn btn-sm btn-outline-warning ms-2" type="button" 
+                data-bs-toggle="collapse" data-bs-target="#hierarchyDetails">
+            Показать детали
+        </button>
+        <div class="collapse mt-2" id="hierarchyDetails">
+            <div class="card card-body small">
+                {% for violation in hierarchy_violations|slice:":10" %}
+                <div>{{ violation }}</div>
+                {% endfor %}
+                {% if hierarchy_violations|length > 10 %}
+                <div class="text-muted">... и еще {{ hierarchy_violations|length|add:"-10" }} нарушений</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Tableau des métriques -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5>Метрики обнаружения атак (Edge-IIoTset - 15 классов)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Модель</th>
+                            <th>Accuracy, %</th>
+                            <th>Precision, %</th>
+                            <th>Recall, %</th>
+                            <th>F1-Score (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric in detailed_metrics %}
+                        <tr class="{% if 'Stacking' in metric.model_name %}table-success{% endif %}">
+                            <td><strong>{{ metric.model_name }}</strong>
+                                {% if 'Stacking' in metric.model_name %}
+                                <span class="badge bg-success ms-2">Лучшая</span>
+                                {% endif %}
+                                {% if 'Extra Trees' in metric.model_name %}
+                                <span class="badge bg-info ms-2">Быстрая</span>
+                                {% endif %}
+                            </td>
+                            <td class="{% if metric.accuracy >= 99 %}table-success{% elif metric.accuracy >= 95 %}table-warning{% else %}table-danger{% endif %}">
+                                {{ metric.accuracy }}
+                            </td>
+                            <td>{{ metric.precision }}</td>
+                            <td>{{ metric.recall }}</td>
+                            <td>{{ metric.f1_score }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des attaques -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5>Распределение обнаруженных атак</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th rowspan="2">Тип атаки</th>
+                            <th colspan="4" class="text-center">ML Классификатор</th>
+                            <th rowspan="2">Zeek IDS</th>
+                            <th rowspan="2">Обнаружение экспертные</th>
+                            <th colspan="3" class="text-center">Совпадения</th>
+                            <th rowspan="2">Среднее по всем методам, %</th>
+                            <th rowspan="2">Истинные</th>
+                        </tr>
+                        <tr>
+                            <th>Random Forest</th>
+                            <th>Extra Trees</th>
+                            <th>Gradient Boosting</th>
+                            <th>Stacking</th>
+                            <th>ML-Zeek</th>
+                            <th>ML-Эксперт</th>
+                            <th>Zeek-Эксперт</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in attack_stats %}
+                        <tr>
+                            <td><strong>{{ stat.attack_type }}</strong></td>
+                            <td>{{ stat.rf_count|default:stat.ml_count|floatformat:0 }}</td>
+                            <td>{{ stat.et_count|default:stat.ml_count|floatformat:0 }}</td>
+                            <td>{{ stat.gb_count|default:stat.ml_count|floatformat:0 }}</td>
+                            <td class="table-info">{{ stat.ml_count|floatformat:0 }}</td>
+                            <td>{{ stat.zeek_count|floatformat:0 }}</td>
+                            <td>{{ stat.expert_count|floatformat:0 }}</td>
+                            <td>{{ stat.ml_zeek_match|floatformat:0 }}</td>
+                            <td>{{ stat.ml_expert_match|floatformat:0 }}</td>
+                            <td>{{ stat.zeek_expert_match|floatformat:0 }}</td>
+                            <td>{{ stat.average|default:"0" }}</td>
+                            <td class="table-warning">{{ stat.true_count|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Histogramme -->
+    <div class="card mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5>Сравнение обнаружения атак</h5>
+        </div>
+        <div class="card-body">
+            <div id="histogram" style="height: 400px;"></div>
+        </div>
+    </div>
+
+    <!-- 9 Matrices (comme UNSW-NB15) -->
+    <div class="card mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5>Матрицы ошибок</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>ML (Stacking)</h6>
+                    {{ matrix_plots.ml_error|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>Zeek IDS</h6>
+                    {{ matrix_plots.zeek_error|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>Экспертное обнаружение</h6>
+                    {{ matrix_plots.expert_error|safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5>Матрицы сравнения</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>ML vs Zeek</h6>
+                    {{ matrix_plots.ml_zeek_comparison|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>ML vs Эксперт</h6>
+                    {{ matrix_plots.ml_expert_comparison|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>Zeek vs Эксперт</h6>
+                    {{ matrix_plots.zeek_expert_comparison|safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5>Матрицы согласованности</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>ML vs Zeek</h6>
+                    {{ matrix_plots.ml_zeek_consistency|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>ML vs Эксперт</h6>
+                    {{ matrix_plots.ml_expert_consistency|safe }}
+                </div>
+                <div class="col-md-4">
+                    <h6>Zeek vs Эксперт</h6>
+                    {{ matrix_plots.zeek_expert_consistency|safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- BOUTON VERS L'AGRÉGATION DES RÉSULTATS -->
+    <!-- ============================================================ -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card border-primary">
+                <div class="card-body text-center py-4">
+                    <a href="{% url 'detection_app:aggregation_results' session.id %}" 
+                       class="btn btn-primary btn-lg px-5">
+                        <i class="bi bi-diagram-3 me-2"></i>
+                        Voir l'Agrégation des Résultats
+                        <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                    <p class="text-muted mt-2 small">
+                        <i class="bi bi-info-circle"></i>
+                        Ajustez le seuil, choisissez la métrique et visualisez les matrices d'erreur
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+// Histogramme
+var attackTypes = [];
+var trueCounts = [];
+var mlCounts = [];
+var zeekCounts = [];
+var expertCounts = [];
+
+{% for stat in attack_stats %}
+attackTypes.push('{{ stat.attack_type }}');
+trueCounts.push({{ stat.true_count }});
+mlCounts.push({{ stat.ml_count }});
+zeekCounts.push({{ stat.zeek_count }});
+expertCounts.push({{ stat.expert_count }});
+{% endfor %}
+
+var trace1 = {
+    x: attackTypes,
+    y: trueCounts,
+    name: 'Истинные',
+    type: 'bar',
+    marker: {color: 'rgb(55, 83, 109)'}
+};
+
+var trace2 = {
+    x: attackTypes,
+    y: mlCounts,
+    name: 'ML Stacking',
+    type: 'bar',
+    marker: {color: 'rgb(26, 118, 255)'}
+};
+
+var trace3 = {
+    x: attackTypes,
+    y: zeekCounts,
+    name: 'Zeek IDS',
+    type: 'bar',
+    marker: {color: 'rgb(255, 127, 14)'}
+};
+
+var trace4 = {
+    x: attackTypes,
+    y: expertCounts,
+    name: 'Эксперт',
+    type: 'bar',
+    marker: {color: 'rgb(44, 160, 44)'}
+};
+
+var data = [trace1, trace2, trace3, trace4];
+
+var layout = {
+    title: 'Обнаружение атак по методам (Edge-IIoTset)',
+    xaxis: {
+        title: 'Типы атак',
+        tickangle: -45
+    },
+    yaxis: {title: 'Количество'},
+    barmode: 'group',
+    height: 400,
+    legend: {
+        orientation: 'h',
+        y: -0.2
+    }
+};
+
+Plotly.newPlot('histogram', data, layout);
+
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Динамическая сессия {{ session_id }} загружена');
+});
+</script>
+{% endblock %}

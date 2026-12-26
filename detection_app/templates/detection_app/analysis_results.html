@@ -1,0 +1,792 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Результаты анализа{% endblock %}
+
+{% block page_title %}Результаты анализа{% endblock %}
+
+{% block icon %}bi-graph-up{% endblock %}
+
+{% block extra_css %}
+<style>
+    .matrix-container {
+        overflow: hidden;
+        border-radius: 8px;
+        background: #f8f9fa;
+        padding: 15px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+    }
+    
+    .matrix-container .js-plotly-plot {
+        margin: 0 auto;
+        width: 100%;
+    }
+    
+    .metric-card {
+        border-left: 4px solid #0d6efd;
+        border-radius: 8px;
+    }
+    
+    .metric-card.success {
+        border-left-color: #198754;
+    }
+    
+    .metric-card.warning {
+        border-left-color: #ffc107;
+    }
+    
+    .metric-card.danger {
+        border-left-color: #dc3545;
+    }
+    
+    .attack-bar {
+        height: 24px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        overflow: hidden;
+    }
+    
+    .progress-bar-animated {
+        animation: progress-bar-stripes 1s linear infinite;
+    }
+    
+    @keyframes progress-bar-stripes {
+        0% { background-position: 1rem 0; }
+        100% { background-position: 0 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <!-- Informations sur la session -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Информация об анализе</h5>
+            <span class="badge bg-light text-dark">
+                <i class="bi bi-calendar me-1"></i>{{ session.created_at|date:"d.m.Y H:i" }}
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-sm">
+                        <tr>
+                            <th style="width: 40%;">Название:</th>
+                            <td>{{ session.analysis_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Метод:</th>
+                            <td>
+                                <span class="badge bg-primary">
+                                    {{ session.get_method_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Данные:</th>
+                            <td>{{ session.get_data_source_display }}</td>
+                        </tr>
+                        <tr>
+                            <th>Статус:</th>
+                            <td>
+                                {% if session.status == 'completed' %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>Завершен
+                                </span>
+                                {% elif session.status == 'running' %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-hourglass-split me-1"></i>Выполняется
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ session.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-sm">
+                        <tr>
+                            <th style="width: 40%;">Пользователь:</th>
+                            <td>{{ session.user.username }}</td>
+                        </tr>
+                        <tr>
+                            <th>Дата начала:</th>
+                            <td>
+                                {% if session.started_at %}
+                                {{ session.started_at|date:"d.m.Y H:i" }}
+                                {% else %}
+                                <em class="text-muted">Не начат</em>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Дата завершения:</th>
+                            <td>
+                                {% if session.completed_at %}
+                                {{ session.completed_at|date:"d.m.Y H:i" }}
+                                {% else %}
+                                <em class="text-muted">Не завершен</em>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Продолжительность:</th>
+                            <td>
+                                {% if session.get_duration %}
+                                {{ session.get_duration|floatformat:2 }} сек
+                                {% else %}
+                                <em class="text-muted">N/A</em>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            
+            {% if session.description %}
+            <div class="alert alert-light mt-3">
+                <strong>Описание:</strong> {{ session.description }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Résultats des modèles -->
+    {% if results %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Результаты моделей</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Модель</th>
+                                    <th>Точность</th>
+                                    <th>Precision</th>
+                                    <th>Recall</th>
+                                    <th>F1-Score</th>
+                                    <th>Время обучения</th>
+                                    <th>Время предсказания</th>
+                                    <th>Общее время</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ result.model_name }}</strong>
+                                        {% if "Stacking" in result.model_name %}
+                                        <span class="badge bg-primary ms-2">Лучшая</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success" 
+                                                 role="progressbar" 
+                                                 style="width: {{ result.accuracy }}%"
+                                                 aria-valuenow="{{ result.accuracy }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                                {{ result.accuracy|floatformat:2 }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ result.precision|floatformat:2 }}%</td>
+                                    <td>{{ result.recall|floatformat:2 }}%</td>
+                                    <td>{{ result.f1_score|floatformat:2 }}%</td>
+                                    <td>
+                                        {% if result.training_time %}
+                                        {{ result.training_time|floatformat:2 }} с
+                                        {% else %}
+                                        <em class="text-muted">N/A</em>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.prediction_time %}
+                                        {{ result.prediction_time|floatformat:2 }} с
+                                        {% else %}
+                                        <em class="text-muted">N/A</em>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ result.total_time|floatformat:2 }} с</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Graphique de comparaison des modèles -->
+                    <div class="row mt-4">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">Сравнение метрик моделей</h6>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="modelComparisonChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">Лучшие результаты</h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for result in results|slice:":3" %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="text-truncate" style="max-width: 70%;">
+                                            {{ result.model_name }}
+                                        </span>
+                                        <span class="badge bg-success">
+                                            {{ result.accuracy|floatformat:1 }}%
+                                        </span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Statistiques des attaques -->
+    {% if attack_stats %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-shield-exclamation me-2"></i>Статистика обнаруженных атак</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Тип атаки</th>
+                                            <th>Истинное количество</th>
+                                            <th>ML обнаружено</th>
+                                            <th>Zeek обнаружено</th>
+                                            <th>Эксперт обнаружено</th>
+                                            <th>Совпадения ML-Zeek</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for stat in attack_stats %}
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-secondary">{{ stat.attack_type }}</span>
+                                            </td>
+                                            <td>{{ stat.true_count }}</td>
+                                            <td>
+                                                <span class="badge {% if stat.ml_count == stat.true_count %}bg-success{% elif stat.ml_count > stat.true_count %}bg-danger{% else %}bg-warning{% endif %}">
+                                                    {{ stat.ml_count }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge {% if stat.zeek_count == stat.true_count %}bg-success{% elif stat.zeek_count > stat.true_count %}bg-danger{% else %}bg-warning{% endif %}">
+                                                    {{ stat.zeek_count }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge {% if stat.expert_count == stat.true_count %}bg-success{% elif stat.expert_count > stat.true_count %}bg-danger{% else %}bg-warning{% endif %}">
+                                                    {{ stat.expert_count }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if stat.ml_zeek_match %}
+                                                {{ stat.ml_zeek_match }}
+                                                ({{ stat.ml_zeek_match|floatformat:1 }}%)
+                                                {% else %}
+                                                <em class="text-muted">N/A</em>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">Распределение атак</h6>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="attackDistributionChart" height="300"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- MATRICES DE COMPARAISON -->
+    {% if has_matrices %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <h3><i class="bi bi-grid-3x3-gap"></i> Матрицы сравнения результатов обнаружения</h3>
+            
+            <!-- Matrices de comparaison -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Матрица сравнения: ML классификатор (Stacking) vs Zeek IDS</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.ml_vs_zeek_comparison %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.ml_vs_zeek_comparison|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-check-circle text-success"></i>
+                                        Согласованность: {{ matrices.ml_vs_zeek_comparison.metrics.agreement_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.ml_vs_zeek_comparison.metrics.matches }} из {{ matrices.ml_vs_zeek_comparison.metrics.total_samples }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица сравнения ML-Zeek недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Матрица сравнения: ML классификатор (Stacking) vs Экспертное обнаружение</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.ml_vs_expert_comparison %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.ml_vs_expert_comparison|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-check-circle text-success"></i>
+                                        Согласованность: {{ matrices.ml_vs_expert_comparison.metrics.agreement_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.ml_vs_expert_comparison.metrics.matches }} из {{ matrices.ml_vs_expert_comparison.metrics.total_samples }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица сравнения ML-Эксперт недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0">Матрица сравнения: Zeek IDS vs Экспертное обнаружение</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.zeek_vs_expert_comparison %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.zeek_vs_expert_comparison|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-check-circle text-success"></i>
+                                        Согласованность: {{ matrices.zeek_vs_expert_comparison.metrics.agreement_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.zeek_vs_expert_comparison.metrics.matches }} из {{ matrices.zeek_vs_expert_comparison.metrics.total_samples }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица сравнения Zeek-Эксперт недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Matrices de cohérence -->
+            <h4 class="mt-4"><i class="bi bi-check2-square"></i> Матрицы согласованности результатов</h4>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">Матрица согласованности: ML классификатор (Stacking) vs Zeek IDS</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.ml_vs_zeek_consistency %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.ml_vs_zeek_consistency|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-arrow-repeat text-info"></i>
+                                        Консистентность: {{ matrices.ml_vs_zeek_consistency.metrics.consistency_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.ml_vs_zeek_consistency.metrics.consistent_pairs }} из {{ matrices.ml_vs_zeek_consistency.metrics.total_pairs }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица согласованности ML-Zeek недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">Матрица согласованности: ML классификатор (Stacking) vs Экспертное обнаружение</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.ml_vs_expert_consistency %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.ml_vs_expert_consistency|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-arrow-repeat text-secondary"></i>
+                                        Консистентность: {{ matrices.ml_vs_expert_consistency.metrics.consistency_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.ml_vs_expert_consistency.metrics.consistent_pairs }} из {{ matrices.ml_vs_expert_consistency.metrics.total_pairs }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица согласованности ML-Эксперт недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">Матрица согласованности: Zeek IDS vs Экспертное обнаружение</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if matrix_plots.zeek_vs_expert_consistency %}
+                                <div class="matrix-container">
+                                    {{ matrix_plots.zeek_vs_expert_consistency|safe }}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-arrow-repeat text-dark"></i>
+                                        Консистентность: {{ matrices.zeek_vs_expert_consistency.metrics.consistency_rate|floatformat:2 }}% |
+                                        Согласованных пар: {{ matrices.zeek_vs_expert_consistency.metrics.consistent_pairs }} из {{ matrices.zeek_vs_expert_consistency.metrics.total_pairs }}
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Матрица согласованности Zeek-Эксперт недоступна
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Métriques des matrices -->
+            <div class="row mt-3">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="bi bi-speedometer2 me-2"></i>Сводка по матрицам</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="card metric-card success">
+                                        <div class="card-body">
+                                            <h6 class="card-title">Лучшая согласованность</h6>
+                                            <h3 class="card-text">
+                                                {% if matrices.ml_vs_zeek_comparison.metrics.agreement_rate > matrices.ml_vs_expert_comparison.metrics.agreement_rate and matrices.ml_vs_zeek_comparison.metrics.agreement_rate > matrices.zeek_vs_expert_comparison.metrics.agreement_rate %}
+                                                ML-Zeek: {{ matrices.ml_vs_zeek_comparison.metrics.agreement_rate|floatformat:1 }}%
+                                                {% elif matrices.ml_vs_expert_comparison.metrics.agreement_rate > matrices.zeek_vs_expert_comparison.metrics.agreement_rate %}
+                                                ML-Эксперт: {{ matrices.ml_vs_expert_comparison.metrics.agreement_rate|floatformat:1 }}%
+                                                {% else %}
+                                                Zeek-Эксперт: {{ matrices.zeek_vs_expert_comparison.metrics.agreement_rate|floatformat:1 }}%
+                                                {% endif %}
+                                            </h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card metric-card warning">
+                                        <div class="card-body">
+                                            <h6 class="card-title">Общее количество пар</h6>
+                                            <h3 class="card-text">
+                                                {{ matrices.ml_vs_zeek_comparison.metrics.total_samples|default:0 }}
+                                            </h3>
+                                            <p class="card-text"><small>для сравнения</small></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card metric-card">
+                                        <div class="card-body">
+                                            <h6 class="card-title">Коэффициент Каппа</h6>
+                                            <h3 class="card-text">
+                                                {{ matrices.ml_vs_zeek_comparison.metrics.kappa_score|default:0|floatformat:3 }}
+                                            </h3>
+                                            <p class="card-text"><small>между ML и Zeek</small></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Message si pas de matrices -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h4><i class="bi bi-info-circle me-2"></i>Информация о матрицах</h4>
+                <p>Матрицы сравнения и согласованности пока недоступны для этого анализа.</p>
+                <p class="mb-0">
+                    <small>Матрицы будут автоматически генерироваться при следующих анализах 
+                    с использованием улучшенных алгоритмов детектирования.</small>
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Informations supplémentaires -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-database me-2"></i>Информация о данных</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <th>Всего образцов:</th>
+                            <td>{{ total_samples|default:"N/A" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Категорий атак:</th>
+                            <td>{{ attack_categories|length|default:"N/A" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Метод анализа:</th>
+                            <td>{{ session.get_method_display }}</td>
+                        </tr>
+                        <tr>
+                            <th>Тип классификации:</th>
+                            <td>Многоклассовая</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-download me-2"></i>Экспорт результатов</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" onclick="exportResults()">
+                            <i class="bi bi-file-earmark-text me-2"></i>Экспорт в CSV
+                        </button>
+                        <button class="btn btn-outline-success" onclick="generateReport()">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>Создать отчет PDF
+                        </button>
+                        <a href="{% url 'detection_app:analysis_history' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-clock-history me-2"></i>Вернуться к истории
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour les détails -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Детали результата</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Contenu chargé dynamiquement -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Données pour les graphiques
+    const modelNames = [{% for result in results %}"{{ result.model_name }}",{% endfor %}];
+    const accuracies = [{% for result in results %}{{ result.accuracy }},{% endfor %}];
+    const f1Scores = [{% for result in results %}{{ result.f1_score }},{% endfor %}];
+    const precisions = [{% for result in results %}{{ result.precision }},{% endfor %}];
+    const recalls = [{% for result in results %}{{ result.recall }},{% endfor %}];
+    
+    // Graphique de comparaison des modèles
+    const modelCtx = document.getElementById('modelComparisonChart').getContext('2d');
+    new Chart(modelCtx, {
+        type: 'bar',
+        data: {
+            labels: modelNames,
+            datasets: [
+                {
+                    label: 'Точность',
+                    data: accuracies,
+                    backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                    borderColor: 'rgb(40, 167, 69)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'F1-Score',
+                    data: f1Scores,
+                    backgroundColor: 'rgba(0, 123, 255, 0.7)',
+                    borderColor: 'rgb(0, 123, 255)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: 'Процент (%)'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: ${context.parsed.y.toFixed(2)}%`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Graphique de distribution des attaques
+    {% if attack_stats %}
+    const attackLabels = [{% for stat in attack_stats %}"{{ stat.attack_type }}",{% endfor %}];
+    const attackCounts = [{% for stat in attack_stats %}{{ stat.true_count }},{% endfor %}];
+    
+    const attackCtx = document.getElementById('attackDistributionChart').getContext('2d');
+    new Chart(attackCtx, {
+        type: 'doughnut',
+        data: {
+            labels: attackLabels,
+            datasets: [{
+                data: attackCounts,
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                    '#9966FF', '#FF9F40', '#8AC926', '#1982C4',
+                    '#6A4C93', '#FF595E'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        boxWidth: 12,
+                        padding: 10
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((value / total) * 100);
+                            return `${context.label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+    
+    // Fonctions d'export
+    function exportResults() {
+        alert('Функция экспорта в CSV будет реализована в следующей версии.');
+    }
+    
+    function generateReport() {
+        alert('Генерация PDF отчета будет доступна в следующем обновлении.');
+    }
+    
+    // Fonction pour afficher les détails
+    function showDetails(modelName) {
+        fetch(`/detection/results/details/${modelName}/`)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('modalBody').innerHTML = html;
+                new bootstrap.Modal(document.getElementById('detailsModal')).show();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Ошибка при загрузке деталей');
+            });
+    }
+    
+    // Initialisation des tooltips Bootstrap
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}

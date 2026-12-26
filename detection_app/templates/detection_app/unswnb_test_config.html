@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Тестирование предобученной модели UNSW-NB15{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-robot me-2"></i>
+                        Тестирование предобученной модели UNSW-NB15
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Ошибки в форме:</strong>
+                        <ul>
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <li>{{ field }}: {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        <strong>Тестирование предобученной модели:</strong> Использование предобученной ML модели на тестовых данных UNSW-NB15.
+                    </div>
+                    
+                    <!-- Formulaire Django -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Nom de l'analyse -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <!-- Taille des données avec slider + champ -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Размер тестовых данных</label>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <input type="range" class="form-range" id="testSizeSlider" 
+                                           min="10" max="100" step="5" value="100" 
+                                           oninput="updateTestSize()">
+                                    <div class="d-flex justify-content-between">
+                                        <small>10% (1,647)</small>
+                                        <small id="currentTestSize">100% (16,467)</small>
+                                        <small>100% (16,467)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        {{ form.test_size_count }}
+                                        <span class="input-group-text">записей</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Type de données -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.test_dataset.label }}</label>
+                            {{ form.test_dataset }}
+                        </div>
+                        
+                        <!-- Sélection du modèle -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.model_selection.label }}</label>
+                            {{ form.model_selection }}
+                            <small class="text-muted">
+                                <i class="bi bi-lightbulb me-1"></i>
+                                Stacking модель показала наилучшую точность на тестовых данных UNSW-NB15
+                            </small>
+                        </div>
+                        
+                        <!-- Options -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Опции анализа</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            {{ form.generate_report }}
+                                            <label class="form-check-label" for="{{ form.generate_report.id_for_label }}">
+                                                {{ form.generate_report.label }}
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            {{ form.include_matrices }}
+                                            <label class="form-check-label" for="{{ form.include_matrices.id_for_label }}">
+                                                {{ form.include_matrices.label }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            {{ form.include_histograms }}
+                                            <label class="form-check-label" for="{{ form.include_histograms.id_for_label }}">
+                                                {{ form.include_histograms.label }}
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            {{ form.save_results }}
+                                            <label class="form-check-label" for="{{ form.save_results.id_for_label }}">
+                                                {{ form.save_results.label }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Boutons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить анализ
+                            </button>
+                            
+                            <a href="{% url 'detection_app:method_selection' 'unswnb_test_pretrained' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables
+const totalTestRecords = 16467;
+
+// Mise à jour de la taille
+function updateTestSize() {
+    const slider = document.getElementById('testSizeSlider');
+    const input = document.getElementById('{{ form.test_size_count.id_for_label }}');
+    const currentSizeSpan = document.getElementById('currentTestSize');
+    
+    const percent = parseInt(slider.value);
+    const recordCount = Math.round(totalTestRecords * percent / 100);
+    
+    if (input) {
+        input.value = recordCount;
+    }
+    currentSizeSpan.textContent = `${percent}% (${recordCount.toLocaleString()})`;
+}
+
+function updateTestSizeFromInput() {
+    const input = document.getElementById('{{ form.test_size_count.id_for_label }}');
+    const slider = document.getElementById('testSizeSlider');
+    const currentSizeSpan = document.getElementById('currentTestSize');
+    
+    if (!input) return;
+    
+    let recordCount = parseInt(input.value);
+    if (recordCount < 1000) recordCount = 1000;
+    if (recordCount > totalTestRecords) recordCount = totalTestRecords;
+    
+    const percent = Math.round((recordCount / totalTestRecords) * 100);
+    if (slider) {
+        slider.value = percent;
+    }
+    currentSizeSpan.textContent = `${percent}% (${recordCount.toLocaleString()})`;
+    input.value = recordCount;
+}
+
+// Initialiser
+document.addEventListener('DOMContentLoaded', function() {
+    // Connecter l'input au slider
+    const input = document.getElementById('{{ form.test_size_count.id_for_label }}');
+    if (input) {
+        input.addEventListener('input', updateTestSizeFromInput);
+        updateTestSizeFromInput(); // Initialiser
+    }
+});
+</script>
+
+<style>
+/* Styles pour le slider */
+.form-range::-webkit-slider-thumb {
+    background: #198754;
+}
+.form-range::-moz-range-thumb {
+    background: #198754;
+}
+</style>
+{% endblock %}

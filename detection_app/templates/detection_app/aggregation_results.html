@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Объединение результатов - IDS System{% endblock %}
+
+{% block page_title %}Объединение результатов анализа{% endblock %}
+{% block icon %}bi-diagram-3{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+    <!-- En-tête -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-diagram-3 me-2"></i>
+                        Объединение результатов
+                        <span class="badge bg-light text-dark float-end">
+                            {{ session.analysis_name }}
+                        </span>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Дата:</strong> {{ session.completed_at|date:"d/m/Y H:i" }}</p>
+                            <p><strong>Используемые методы:</strong> 
+                                <span class="badge bg-primary">ML (Stacking)</span>
+                                <span class="badge bg-success">Zeek IDS</span>
+                                <span class="badge bg-warning">Expert Detection</span>
+                            </p>
+                            <p><strong>Всего образцов:</strong> {{ total_true }}</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <a href="{% url 'detection_app:analysis_results' session.id %}" class="btn btn-outline-secondary me-2">
+                                <i class="bi bi-arrow-left"></i> Назад
+                            </a>
+                            <button onclick="window.print()" class="btn btn-outline-primary">
+                                <i class="bi bi-printer"></i> Печать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Управление порогом и метрикой -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-sliders2 me-2"></i>
+                        Параметры взвешенного голосования
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-end" id="thresholdForm">
+                        <div class="col-md-3">
+                            <label for="metric_select" class="form-label">Метрика для весов</label>
+                            <select name="metric" id="metric_select" class="form-select" onchange="this.form.submit()">
+                                <option value="f1_score" {% if selected_metric == 'f1_score' %}selected{% endif %}>
+                                    F1-score (Рекомендуется)
+                                </option>
+                                <option value="recall" {% if selected_metric == 'recall' %}selected{% endif %}>
+                                    Recall (Полнота)
+                                </option>
+                                <option value="precision" {% if selected_metric == 'precision' %}selected{% endif %}>
+                                    Precision (Точность)
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="threshold_range" class="form-label">
+                                Порог обнаружения: <span id="threshold_display">{{ selected_threshold|floatformat:2 }}</span>
+                                <span class="badge bg-info ms-2" id="threshold_status">
+                                    {% if selected_threshold <= 0.3 %}Высокий (мало атак){% elif selected_threshold <= 0.6 %}Средний (баланс){% else %}Низкий (много атак){% endif %}
+                                </span>
+                            </label>
+                            <input type="range" name="threshold" id="threshold_range" class="form-range" 
+                                   min="0" max="1" step="0.05" value="{{ selected_threshold }}"
+                                   oninput="updateThreshold(this.value)">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-play-fill me-1"></i> Применить
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="?metric={{ selected_metric }}&threshold=0.3" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-arrow-counterclockwise"></i> Сбросить
+                            </a>
+                        </div>
+                    </form>
+                    <div class="mt-3">
+                        <div class="alert alert-info small">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Как это работает:</strong> Каждый метод (ML, Zeek, Expert) имеет уровень доверия для каждого типа атаки.
+                            Порог определяет минимальный требуемый уровень доверия.
+                            Чем ниже порог, тем больше атак обнаруживается, но увеличивается количество ложных срабатываний.
+                            <strong>Рекомендуемый порог: 0.3</strong> (F1-score ≈ 93%)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица уровней доверия -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up-arrow me-2"></i>
+                        Уровни доверия по методам - Метрика: <strong>{{ selected_metric|title }}</strong>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" id="confidenceTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Тип атаки</th>
+                                    <th class="text-center">ML (Stacking)</th>
+                                    <th class="text-center">Zeek IDS</th>
+                                    <th class="text-center">Expert</th>
+                                    <th class="text-center">Истинное количество</th>
+                                    <th class="text-center">Общий вес</th>
+                                    <th class="text-center">Решение</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for level in confidence_data %}
+                                <tr class="{% if level.true_count > 1000 %}table-light{% endif %}">
+                                    <td><strong>{{ level.attack_type }}</strong></td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{% if level.ml >= 0.8 %}success{% elif level.ml >= 0.5 %}warning{% else %}danger{% endif %} fs-6 p-2">
+                                            {{ level.ml|floatformat:2 }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{% if level.zeek >= 0.8 %}success{% elif level.zeek >= 0.5 %}warning{% else %}danger{% endif %} fs-6 p-2">
+                                            {{ level.zeek|floatformat:2 }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{% if level.expert >= 0.8 %}success{% elif level.expert >= 0.5 %}warning{% else %}danger{% endif %} fs-6 p-2">
+                                            {{ level.expert|floatformat:2 }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center"><strong>{{ level.true_count }}</strong></td>
+                                    <td class="text-center">
+                                        {% with total=level.ml|add:level.zeek|add:level.expert %}
+                                            <span class="badge bg-{% if total >= 2.0 %}success{% elif total >= 1.0 %}warning{% else %}danger{% endif %} fs-6">
+                                                {{ total|floatformat:2 }}
+                                            </span>
+                                        {% endwith %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% with total=level.ml|add:level.zeek|add:level.expert %}
+                                            {% if total >= selected_threshold|add:selected_threshold|add:selected_threshold %}
+                                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Атака</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary"><i class="bi bi-dash-circle"></i> Нормальный</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Результаты после применения порога -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-{% if filtered_results.accuracy >= 80 %}success{% else %}warning{% endif %} text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-filter-circle me-2"></i>
+                        Результаты после применения порога ({{ selected_threshold|floatformat:2 }})
+                        <span class="float-end">
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Точность: {{ filtered_results.accuracy|floatformat:1 }}%
+                            <span class="badge bg-light text-dark ms-2">
+                                {{ filtered_results.total_correct }}/{{ filtered_results.total_correct|add:filtered_results.total_incorrect }}
+                            </span>
+                        </span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Краткая статистика -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h3>{{ filtered_results.total_correct }}</h3>
+                                    <small>Верно обнаружены (TP)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h3>{{ filtered_results.total_incorrect }}</h3>
+                                    <small>Не обнаружены (FN)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h3>{{ filtered_results.total_correct|add:filtered_results.total_incorrect }}</h3>
+                                    <small>Всего образцов</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-{% if filtered_results.accuracy >= 80 %}success{% elif filtered_results.accuracy >= 60 %}warning{% else %}danger{% endif %} text-white">
+                                <div class="card-body text-center">
+                                    <h3>{{ filtered_results.accuracy|floatformat:1 }}%</h3>
+                                    <small>Общая точность</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Детальная таблица -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Тип атаки</th>
+                                    <th class="text-center">Истинное количество</th>
+                                    <th class="text-center">Обнаружены</th>
+                                    <th class="text-center">Вес ML</th>
+                                    <th class="text-center">Вес Zeek</th>
+                                    <th class="text-center">Вес Expert</th>
+                                    <th class="text-center">Общий вес</th>
+                                    <th class="text-center">Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in filtered_results.filtered_attacks %}
+                                <tr class="{% if item.is_detected %}table-success{% else %}table-danger{% endif %}">
+                                    <td><strong>{{ item.attack_type }}</strong></td>
+                                    <td class="text-center">{{ item.true_count }}</td>
+                                    <td class="text-center">
+                                        <strong>{{ item.detected_count }}</strong>
+                                        ({{ item.detected_count|floatformat:0 }}/{{ item.true_count }})
+                                    </td>
+                                    <td class="text-center">{{ item.ml_weight|floatformat:2 }}</td>
+                                    <td class="text-center">{{ item.zeek_weight|floatformat:2 }}</td>
+                                    <td class="text-center">{{ item.expert_weight|floatformat:2 }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{% if item.total_weight >= 1.0 %}success{% elif item.total_weight >= 0.5 %}warning{% else %}danger{% endif %} fs-6">
+                                            {{ item.total_weight|floatformat:2 }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.is_detected %}
+                                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Обнаружена</span>
+                                        {% else %}
+                                            <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Не обнаружена</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Матрица ошибок для текущего порога -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>
+                        Матрица ошибок для порога {{ selected_threshold|floatformat:2 }}
+                        <span class="badge bg-light text-dark float-end">TP, FP, FN, TN</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mx-auto">
+                            <table class="table table-bordered text-center">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Прогноз / Реальность</th>
+                                        <th>Атака</th>
+                                        <th>Нормальный</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <th>Атака</th>
+                                        <td class="bg-success text-white">
+                                            <strong>{{ error_matrix.TP }}</strong><br>
+                                            <small>{{ error_matrix.TP_pct|floatformat:1 }}%</small>
+                                        </td>
+                                        <td class="bg-danger text-white">
+                                            <strong>{{ error_matrix.FP }}</strong><br>
+                                            <small>{{ error_matrix.FP_pct|floatformat:1 }}%</small>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Нормальный</th>
+                                        <td class="bg-warning">
+                                            <strong>{{ error_matrix.FN }}</strong><br>
+                                            <small>{{ error_matrix.FN_pct|floatformat:1 }}%</small>
+                                        </td>
+                                        <td class="bg-info text-white">
+                                            <strong>{{ error_matrix.TN }}</strong><br>
+                                            <small>{{ error_matrix.TN_pct|floatformat:1 }}%</small>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="mt-2 text-center small text-muted">
+                                <span class="badge bg-success">TP: Верно положительные</span>
+                                <span class="badge bg-danger">FP: Ложно положительные (Ошибка 1 рода)</span>
+                                <span class="badge bg-warning">FN: Ложно отрицательные (Ошибка 2 рода)</span>
+                                <span class="badge bg-info">TN: Верно отрицательные</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Матрицы решений -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>
+                        Матрицы решений
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs" id="matrixTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="errors-tab" data-bs-toggle="tab" data-bs-target="#errors" type="button" role="tab">
+                                <i class="bi bi-exclamation-triangle"></i> Матрицы ошибок
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="comparison-tab" data-bs-toggle="tab" data-bs-target="#comparison" type="button" role="tab">
+                                <i class="bi bi-arrow-left-right"></i> Матрицы сравнения
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="consistency-tab" data-bs-toggle="tab" data-bs-target="#consistency" type="button" role="tab">
+                                <i class="bi bi-check2-all"></i> Матрицы согласованности
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content mt-3" id="matrixTabsContent">
+                        <div class="tab-pane fade show active" id="errors" role="tabpanel">
+                            <div class="row">
+                                {% for key, plot_html in matrix_plots.items %}
+                                    {% if 'error' in key %}
+                                        <div class="col-md-4 mb-3">
+                                            {{ plot_html|safe }}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="comparison" role="tabpanel">
+                            <div class="row">
+                                {% for key, plot_html in matrix_plots.items %}
+                                    {% if 'comparison' in key %}
+                                        <div class="col-md-4 mb-3">
+                                            {{ plot_html|safe }}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="consistency" role="tabpanel">
+                            <div class="row">
+                                {% for key, plot_html in matrix_plots.items %}
+                                    {% if 'consistency' in key %}
+                                        <div class="col-md-4 mb-3">
+                                            {{ plot_html|safe }}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Объяснение метода -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Как работает объединение?
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>1. Уровни доверия</h6>
+                            <p>
+                                Каждый метод (ML, Zeek, Expert) имеет уровень доверия для каждого типа атаки,
+                                рассчитанный на основе выбранной метрики (Recall, Precision или F1-score).
+                            </p>
+                            <div class="alert alert-info">
+                                <strong>Пример:</strong> Для атаки "DoS" ML имеет F1-score 0.98,
+                                Zeek - 0.85, Expert - 0.90.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>2. Взвешенное голосование с порогом</h6>
+                            <p>
+                                Каждый метод голосует за обнаружение атаки, но его голос взвешивается по уровню доверия.
+                                Порог определяет минимальный вес голоса.
+                            </p>
+                            <div class="alert alert-success">
+                                <strong>Правило:</strong> Если общий вес ≥ порог × 3, атака обнаружена.
+                            </div>
+                            <div class="alert alert-warning">
+                                <i class="bi bi-lightbulb"></i>
+                                <strong>Совет:</strong> Регулируйте порог для поиска баланса между обнаружением и ложными срабатываниями.
+                                Порог 0.3 - хороший компромисс (F1 ≈ 93%).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Обновление значения порога в реальном времени
+    function updateThreshold(value) {
+        const display = document.getElementById('threshold_display');
+        const status = document.getElementById('threshold_status');
+        
+        display.textContent = parseFloat(value).toFixed(2);
+        
+        const val = parseFloat(value);
+        if (val <= 0.3) {
+            status.textContent = 'Высокий (мало атак)';
+            status.className = 'badge bg-success ms-2';
+        } else if (val <= 0.6) {
+            status.textContent = 'Средний (баланс)';
+            status.className = 'badge bg-warning ms-2';
+        } else {
+            status.textContent = 'Низкий (много атак)';
+            status.className = 'badge bg-danger ms-2';
+        }
+    }
+
+    // Инициализация
+    document.addEventListener('DOMContentLoaded', function() {
+        const range = document.getElementById('threshold_range');
+        if (range) {
+            updateThreshold(range.value);
+        }
+        
+        // Автоотправка после 1.5 секунд бездействия
+        let timeout;
+        document.getElementById('threshold_range').addEventListener('input', function() {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                document.getElementById('thresholdForm').submit();
+            }, 1500);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка ML анализа пользовательских данных{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-cpu me-2"></i>
+                        Настройка ML анализа пользовательских данных
+                    </h4>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>ML анализ пользовательских данных:</strong> Загрузите свои данные для анализа с помощью машинного обучения.
+                    </div>
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Название анализа</label>
+                            <input type="text" class="form-control" name="analysis_name" 
+                                   value="ML анализ пользовательских данных" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Файл данных</label>
+                            <input type="file" class="form-control" name="data_file" 
+                                   accept=".csv,.xlsx,.json" required>
+                            <small class="form-text text-muted">Поддерживаются CSV, Excel, JSON</small>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Тип файла</label>
+                                <select class="form-control" name="file_type">
+                                    <option value="csv">CSV</option>
+                                    <option value="excel">Excel</option>
+                                    <option value="json">JSON</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Разделитель (CSV)</label>
+                                <input type="text" class="form-control" name="delimiter" value=",">
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Размер выборки</label>
+                                <input type="number" class="form-control" name="sample_size" 
+                                       value="10000" min="100" max="100000">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Разделение обучение/тест (%)</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="train_test_split" value="70" min="50" max="90">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="has_labels" name="has_labels" checked>
+                                <label class="form-check-label" for="has_labels">
+                                    Данные имеют метки классов
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="label-column-section" class="mb-3">
+                            <label class="form-label">Столбец меток</label>
+                            <input type="text" class="form-control" name="label_column" 
+                                   placeholder="label, attack_cat, class">
+                            <small class="form-text text-muted">Если не указан, используется последний столбец</small>
+                        </div>
+                        
+                        <!-- Options ML -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Настройки ML модели</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Тип классификации</label>
+                                    <select name="classification_type" class="form-control">
+                                        <option value="multiclass">Многоклассовая</option>
+                                        <option value="binary">Бинарная</option>
+                                        <option value="anomaly">Обнаружение аномалий</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Алгоритм ML</label>
+                                    <select name="ml_algorithm" class="form-control">
+                                        <option value="rf">Random Forest</option>
+                                        <option value="gbc">Gradient Boosting</option>
+                                        <option value="et">Extra Trees</option>
+                                        <option value="stacking">Stacking (рекомендуется)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <h6><i class="bi bi-exclamation-triangle me-2"></i>Внимание:</h6>
+                            <ul class="mb-0 small">
+                                <li>Для пользовательских данных доступна только новая модель</li>
+                                <li>Рекомендуется использовать формат UNSW-NB15 или Edge-IIoTset</li>
+                                <li>Модель будет обучена на загруженных данных</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-play-fill me-2"></i>Запустить ML анализ
+                            </button>
+                            <a href="{% url 'detection_app:analysis_selection' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hasLabelsCheckbox = document.getElementById('has_labels');
+    const labelColumnSection = document.getElementById('label-column-section');
+    
+    function toggleLabelColumn() {
+        if (hasLabelsCheckbox && hasLabelsCheckbox.checked) {
+            labelColumnSection.style.display = 'block';
+        } else if (labelColumnSection) {
+            labelColumnSection.style.display = 'none';
+        }
+    }
+    
+    if (hasLabelsCheckbox) {
+        hasLabelsCheckbox.addEventListener('change', toggleLabelColumn);
+        toggleLabelColumn();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка сетевого анализа{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-wifi me-2"></i>
+                        Настройка сетевого анализа (Zeek IDS)
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-success">
+                            <i class="bi bi-shield-check me-2"></i>
+                            <strong>Zeek IDS:</strong> Анализ сетевого трафика в реальном времени.
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.interface.label }}</label>
+                                {{ form.interface }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.duration.label }}</label>
+                                {{ form.duration }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.packet_limit.label }}</label>
+                            {{ form.packet_limit }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.protocols.label }}</label>
+                            {{ form.protocols }}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Начать захват и анализ
+                            </button>
+                            <a href="{% url 'detection_app:method_selection' data_type %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка ML анализа сетевых данных{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-cpu me-2"></i>
+                        Настройка ML анализа сетевых данных
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>ML анализ сетевых данных:</strong> Применение машинного обучения для обнаружения аномалий в сетевом трафике.
+                    </div>
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.data_source.label }}</label>
+                            {{ form.data_source }}
+                        </div>
+                        
+                        <!-- Section pour capture en direct -->
+                        <div id="live-capture-section" class="mb-3 p-3 border rounded">
+                            <h6><i class="bi bi-record-circle me-2"></i>Настройки захвата в реальном времени</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.interface.label }}</label>
+                                    {{ form.interface }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.duration.label }}</label>
+                                    {{ form.duration }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section pour fichier PCAP -->
+                        <div id="pcap-section" class="mb-3 p-3 border rounded" style="display: none;">
+                            <h6><i class="bi bi-file-earmark-arrow-up me-2"></i>Загрузка файла PCAP</h6>
+                            <div class="mb-3">
+                                <label class="form-label">{{ form.pcap_file.label }}</label>
+                                {{ form.pcap_file }}
+                                <small class="form-text text-muted">
+                                    Поддерживаемые форматы: .pcap, .pcapng, .cap
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <!-- Section pour fichier log -->
+                        <div id="log-section" class="mb-3 p-3 border rounded" style="display: none;">
+                            <h6><i class="bi bi-file-text me-2"></i>Загрузка файла лога</h6>
+                            <div class="mb-3">
+                                <label class="form-label">{{ form.log_file.label }}</label>
+                                {{ form.log_file }}
+                                <small class="form-text text-muted">
+                                    Поддерживаемые форматы: .log, .txt, .json (Zeek, Suricata)
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <!-- Options de ML -->
+                        <div class="mb-3 p-3 border rounded bg-light">
+                            <h6><i class="bi bi-gear me-2"></i>Настройки ML модели</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Алгоритм ML</label>
+                                    <select name="ml_algorithm" class="form-control">
+                                        <option value="gbc">Gradient Boosting Classifier</option>
+                                        <option value="rf">Random Forest</option>
+                                        <option value="et">Extra Trees</option>
+                                        <option value="stacking">Stacking (Рекомендуется)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Размер тестовой выборки</label>
+                                    <input type="number" name="test_size" class="form-control" value="20" min="10" max="50" step="5">
+                                    <small class="form-text text-muted">% данных для тестирования</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- ============================================ -->
+                        <!-- CONVERSION DES DONNÉES RÉSEAU (AJOUTÉE) -->
+                        <!-- ============================================ -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-arrow-repeat me-2"></i>
+                                    Конвертация сетевых данных
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info small">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Сетевые данные будут автоматически конвертированы в выбранный формат для анализа.
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Формат для конвертации</label>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="card h-100 conversion-card" data-conversion="unswnb">
+                                                <div class="card-body text-center">
+                                                    <i class="bi bi-database display-6 text-primary mb-3"></i>
+                                                    <h6>UNSW-NB15</h6>
+                                                    <p class="small text-muted">10 типов атак, 49 признаков</p>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" 
+                                                               name="conversion_format" value="unswnb" 
+                                                               id="conversionUnswnb" checked>
+                                                        <label class="form-check-label" for="conversionUnswnb">
+                                                            Выбрать
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card h-100 conversion-card" data-conversion="edgeiot">
+                                                <div class="card-body text-center">
+                                                    <i class="bi bi-wifi display-6 text-info mb-3"></i>
+                                                    <h6>Edge-IIoTset</h6>
+                                                    <p class="small text-muted">15 типов атак, 63 признака, протоколы IoT</p>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" 
+                                                               name="conversion_format" value="edgeiot" 
+                                                               id="conversionEdgeIoT">
+                                                        <label class="form-check-label" for="conversionEdgeIoT">
+                                                            Выбрать
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Checkbox pour sauvegarder les données converties -->
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="save_converted" name="save_converted">
+                                    <label class="form-check-label" for="save_converted">
+                                        Сохранить конвертированные данные для последующего использования
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.packet_limit.label }}</label>
+                                {{ form.packet_limit }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.protocols.label }}</label>
+                                {{ form.protocols }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.filter_expression.label }}</label>
+                            {{ form.filter_expression }}
+                            <small class="form-text text-muted">
+                                Синтаксис BPF: port 80, host 192.168.1.1, tcp, udp, etc.
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.detect_anomalies }}
+                                <label class="form-check-label">{{ form.detect_anomalies.label }}</label>
+                            </div>
+                            <div class="form-check">
+                                {{ form.save_packets }}
+                                <label class="form-check-label">{{ form.save_packets.label }}</label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить ML анализ
+                            </button>
+                            <a href="{% url 'detection_app:method_selection' 'network' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Информация о конвертации -->
+            <div class="card mt-4">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>О конвертации сетевых данных</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>UNSW-NB15</strong>
+                            <ul class="small mb-0">
+                                <li>10 классов атак</li>
+                                <li>49 признаков</li>
+                                <li>Подходит для классических сетевых атак</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Edge-IIoTset</strong>
+                            <ul class="small mb-0">
+                                <li>15 классов атак (14 атак + Normal)</li>
+                                <li>63 признака</li>
+                                <li>Поддерживает протоколы IoT (MQTT, Modbus)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Afficher/masquer les sections selon la source de données
+document.addEventListener('DOMContentLoaded', function() {
+    const dataSourceSelect = document.querySelector('#id_data_source');
+    const liveSection = document.getElementById('live-capture-section');
+    const pcapSection = document.getElementById('pcap-section');
+    const logSection = document.getElementById('log-section');
+    
+    function toggleSections() {
+        const value = dataSourceSelect.value;
+        
+        liveSection.style.display = 'none';
+        pcapSection.style.display = 'none';
+        logSection.style.display = 'none';
+        
+        if (value === 'capture') {
+            liveSection.style.display = 'block';
+        } else if (value === 'pcap') {
+            pcapSection.style.display = 'block';
+        } else if (value === 'log') {
+            logSection.style.display = 'block';
+        }
+    }
+    
+    if (dataSourceSelect) {
+        dataSourceSelect.addEventListener('change', toggleSections);
+        toggleSections();
+    }
+    
+    // Animation des cartes de conversion
+    document.querySelectorAll('.conversion-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.checked = true;
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.conversion-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.conversion-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+.conversion-card:has(input:checked) {
+    border: 2px solid #0d6efd;
+    background: #f8f9ff;
+}
+.display-6 {
+    font-size: 2.5rem;
+}
+</style>
+{% endblock %}

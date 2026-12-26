@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Объединение — Другие данные{% endblock %}
+{% block page_title %}Объединение на других данных{% endblock %}
+{% block icon %}bi-upload{% endblock %}
+
+{% block extra_css %}
+<style>
+    .choice-card { cursor: pointer; border: 2px solid #dee2e6; border-radius: 12px; transition: all 0.25s; height: 100%; background: #fff; }
+    .choice-card:hover { border-color: #0d6efd; box-shadow: 0 8px 20px rgba(13,110,253,0.15); transform: translateY(-3px); }
+    .choice-card input[type="radio"] { display: none; }
+    .choice-card .choice-check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #adb5bd; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.8rem; }
+    .choice-card .choice-check i { opacity: 0; color: #fff; font-size: 0.9rem; }
+    .choice-card input[type="radio"]:checked ~ .choice-check { background: #198754; border-color: #198754; }
+    .choice-card input[type="radio"]:checked ~ .choice-check i { opacity: 1; }
+    .choice-card.checked { border-color: #198754; box-shadow: 0 0 0 3px rgba(25,135,84,0.25); }
+    .btn-continue { background: linear-gradient(135deg, #198754, #20c997); border: none; color: #fff; font-weight: 600; font-size: 1.15rem; padding: 0.8rem 2.5rem; border-radius: 50px; box-shadow: 0 6px 15px rgba(25,135,84,0.35); transition: all 0.25s; }
+    .btn-continue:hover { background: linear-gradient(135deg, #157347, #198754); color: #fff; transform: translateY(-2px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle me-2"></i>
+        Выберите источник данных для объединения. Для ML модель будет обучена на ваших данных
+        (разделение train/test). Для Zeek и Expert — применены правила.
+    </div>
+
+    <form method="post" action="{% url 'detection_app:fusion_custom_run' %}" id="customForm" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="row g-4 justify-content-center">
+            <!-- Choix 1 : Edge-IIoTset -->
+            <div class="col-md-3">
+                <label class="choice-card" for="src_edgeiot">
+                    <input type="radio" name="data_source" id="src_edgeiot" value="edgeiot" checked required>
+                    <div class="card-body text-center">
+                        <div class="choice-check"><i class="bi bi-check-lg"></i></div>
+                        <i class="bi bi-wifi display-4 text-info mb-3"></i>
+                        <h5 class="card-title">Edge-IIoTset</h5>
+                        <p class="card-text text-muted small">15 классов, 65 865 train / 16 467 test</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Choix 2 : UNSW-NB15 -->
+            <div class="col-md-3">
+                <label class="choice-card" for="src_unswnb">
+                    <input type="radio" name="data_source" id="src_unswnb" value="unswnb" required>
+                    <div class="card-body text-center">
+                        <div class="choice-check"><i class="bi bi-check-lg"></i></div>
+                        <i class="bi bi-database display-4 text-primary mb-3"></i>
+                        <h5 class="card-title">UNSW-NB15</h5>
+                        <p class="card-text text-muted small">10 классов, 65 865 train / 16 467 test</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Choix 3 : import CSV -->
+            <div class="col-md-3">
+                <label class="choice-card" for="src_csv">
+                    <input type="radio" name="data_source" id="src_csv" value="csv" required>
+                    <div class="card-body text-center">
+                        <div class="choice-check"><i class="bi bi-check-lg"></i></div>
+                        <i class="bi bi-upload display-4 text-warning mb-3"></i>
+                        <h5 class="card-title">Мои данные (CSV)</h5>
+                        <p class="card-text text-muted small">Загрузите свой CSV-файл</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Choix 4 : capture réseau -->
+            <div class="col-md-3">
+                <label class="choice-card" for="src_network">
+                    <input type="radio" name="data_source" id="src_network" value="network" required>
+                    <div class="card-body text-center">
+                        <div class="choice-check"><i class="bi bi-check-lg"></i></div>
+                        <i class="bi bi-hdd-network display-4 text-success mb-3"></i>
+                        <h5 class="card-title">Захват трафика</h5>
+                        <p class="card-text text-muted small">Анализ сетевого трафика (16 000 записей)</p>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Champ CSV (affiché seulement si "csv" choisi) -->
+        <div class="mt-4" id="csvBlock" style="display: none;">
+            <div class="card">
+                <div class="card-body">
+                    <label class="form-label"><strong>Файл данных (CSV)</strong></label>
+                    <input type="file" name="data_file" class="form-control" accept=".csv" id="csvFileInput">
+                    <small class="text-muted">CSV с колонкой меток класса (Attack_type, attack_cat, label).</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Réglage train/test (affiché pour edgeiot, unswnb, csv ; masqué pour network) -->
+        <div class="mt-4" id="splitBlock">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>Разделение данных (train / test)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning small mb-3">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        <strong>Рекомендация:</strong> для корректного эксперимента разделите данные на
+                        <strong>70 % обучение</strong> и <strong>30 % тест</strong>.
+                    </div>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label"><strong>Размер обучающей выборки (train, %)</strong></label>
+                            <input type="number" name="train_size" id="train_size" class="form-control"
+                                   min="50" max="90" step="5" value="70">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label"><strong>Размер тестовой выборки (test, %)</strong></label>
+                            <input type="number" name="test_size" id="test_size" class="form-control"
+                                   min="10" max="50" step="5" value="30" readonly>
+                        </div>
+                    </div>
+                    <small class="text-muted">Сумма train + test = 100 %. Test используется для анализа (оценки).</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-3">
+            <div class="col-md-4">
+                <label class="form-label"><strong>Алгоритм ML</strong></label>
+                <select name="algorithm" class="form-select">
+                    {% for alg, label in algorithms %}
+                    <option value="{{ alg }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">
+                    <strong>Пороговое значение T</strong> <span class="text-danger">*</span>
+                </label>
+                <input type="number" name="threshold" value="0.3"
+                       step="0.01" min="0.01" max="1.0"
+                       class="form-control" required>
+                <small class="text-muted">По умолчанию 0.3. Поле обязательно.</small>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label"><strong>Метрика доверия</strong></label>
+                <select name="metric" class="form-select">
+                    <option value="f1_score" selected>F1-score</option>
+                    <option value="precision">Precision</option>
+                    <option value="recall">Recall</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <button type="submit" class="btn btn-continue">
+                <i class="bi bi-play-fill me-2"></i>Запустить объединение
+            </button>
+            <a href="{% url 'detection_app:fusion_home' %}" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const radios = document.querySelectorAll('input[name="data_source"]');
+    const csvBlock = document.getElementById('csvBlock');
+    const splitBlock = document.getElementById('splitBlock');
+    const csvInput = document.getElementById('csvFileInput');
+    const trainInput = document.getElementById('train_size');
+    const testInput = document.getElementById('test_size');
+
+    function refresh() {
+        let selected = 'edgeiot';
+        radios.forEach(r => { if (r.checked) selected = r.value; });
+
+        csvBlock.style.display = (selected === 'csv') ? 'block' : 'none';
+        csvInput.required = (selected === 'csv');
+
+        // splitBlock : masqué pour network, affiché sinon
+        splitBlock.style.display = (selected === 'network') ? 'none' : 'block';
+
+        document.querySelectorAll('.choice-card').forEach(c => {
+            const r = c.querySelector('input[type="radio"]');
+            if (r && r.checked) c.classList.add('checked'); else c.classList.remove('checked');
+        });
+    }
+
+    // Synchronisation train/test
+    function syncSplit() {
+        let t = parseInt(trainInput.value) || 70;
+        if (t < 50) t = 50;
+        if (t > 90) t = 90;
+        trainInput.value = t;
+        testInput.value = 100 - t;
+    }
+    trainInput.addEventListener('input', syncSplit);
+
+    radios.forEach(r => r.addEventListener('change', refresh));
+    refresh();
+    syncSplit();
+});
+</script>
+{% endblock %}

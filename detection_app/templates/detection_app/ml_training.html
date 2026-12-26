@@ -1,0 +1,847 @@
+<!-- detection_app/templates/detection_app/ml_training.html -->
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if is_ml_selection_page %}
+        Выбор типа модели - IDS System
+    {% else %}
+        ML классификация - IDS System
+    {% endif %}
+{% endblock %}
+
+{% block page_title %}
+    {% if is_ml_selection_page %}
+        Выбор типа модели ML
+    {% else %}
+        ML классификация
+    {% endif %}
+{% endblock %}
+
+{% block icon %}bi-cpu{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Mode sélection simple (page /detection/analysis/) -->
+    {% if is_ml_selection_page %}
+    
+    <!-- Message d'info -->
+    <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle me-2"></i>
+        <strong>Шаг 1: Выбор типа модели</strong> - Выберите, какую модель вы хотите использовать для анализа
+    </div>
+    
+    <!-- Afficher le type de données si spécifié -->
+    {% if request.GET.data_source %}
+    <div class="alert alert-primary mb-4">
+        <i class="bi bi-database me-2"></i>
+        <strong>Источник данных:</strong> 
+        {% if 'unswnb' in request.GET.data_source %}
+            <span class="badge bg-primary">UNSW-NB15</span>
+            <span class="ms-2">✅ Доступны две опции</span>
+        {% elif 'custom' in request.GET.data_source %}
+            <span class="badge bg-warning">Пользовательские данные</span>
+            <span class="ms-2">⚠️ Только новая модель</span>
+        {% elif 'network' in request.GET.data_source %}
+            <span class="badge bg-success">Сетевые данные</span>
+            <span class="ms-2">⚠️ Только новая модель</span>
+        {% else %}
+            <span class="badge bg-secondary">{{ request.GET.data_source }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Les deux options -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 method-option-card" id="newModelOption" onclick="selectModelType('new')">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>
+                        <span id="newModelIcon">⚠️</span> Обучить новую модель
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Обучение модели с нуля</strong></p>
+                    <ul>
+                        <li><span id="point1">⚠️</span> Использует выбранные данные для обучения</li>
+                        <li><span id="point2">⚠️</span> Полный контроль над параметрами</li>
+                        <li><span id="point3">⚠️</span> Можно выбрать любой алгоритм ML</li>
+                        <li><span id="point4">⚠️</span> Идеально для новых наборов данных</li>
+                    </ul>
+                    <div class="text-center mt-3">
+                        <span id="newModelBadge" class="badge bg-warning p-2">
+                            Обязательно для пользовательских данных
+                        </span>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="model_type" value="new" id="newModelRadio" checked>
+                        <label class="form-check-label" for="newModelRadio">
+                            <strong id="newModelLabel">Единственный доступный вариант</strong>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card h-100" id="pretrainedModelContainer">
+                <!-- Ce contenu sera rempli dynamiquement par JavaScript -->
+                <div class="card h-100 method-option-card" id="pretrainedModelOption" onclick="selectModelType('pretrained')">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-download me-2"></i><span id="pretrainedModelIcon">✅</span> Использовать предобученную модель</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Использование существующей обученной модели</strong></p>
+                        <ul>
+                            <li>✅ Быстрое тестирование без обучения</li>
+                            <li>✅ Использование моделей экспертов</li>
+                            <li>✅ Возможность дообучения (fine-tuning)</li>
+                            <li>✅ Идеально для быстрой оценки</li>
+                        </ul>
+                        <div class="text-center mt-3">
+                            <span class="badge bg-success p-2">Быстрый анализ</span>
+                        </div>
+                    </div>
+                    <div class="card-footer text-center">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="model_type" value="pretrained" id="pretrainedModelRadio">
+                            <label class="form-check-label" for="pretrainedModelRadio">
+                                <strong>Выбрать этот вариант</strong>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recommandations -->
+    <div class="alert alert-warning" id="recommendations">
+        <h6><i class="bi bi-info-circle me-2"></i>Рекомендации:</h6>
+        <ul class="mb-0">
+            <li><strong>⚠️ Предобученные модели доступны только для UNSW-NB15</strong></li>
+            <li>Для пользовательских или сетевых данных необходимо обучить новую модель</li>
+            <li>Убедитесь, что ваши данные правильно подготовлены для обучения</li>
+        </ul>
+    </div>
+    
+    <!-- Boutons -->
+    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+        <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left me-2"></i>Изменить данные
+        </a>
+        <button type="button" class="btn btn-primary" onclick="continueToFullConfiguration()">
+            <i class="bi bi-arrow-right me-2"></i>Продолжить к настройкам
+        </button>
+    </div>
+    
+    {% else %}
+    <!-- Mode complet avec formulaire (page /detection/analysis/ml/) -->
+    
+    <!-- Indicateur de données -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-database me-2"></i>Источник данных</h5>
+                </div>
+                <div class="card-body">
+                    {% if request.GET.data_source or form.data_source.value %}
+                        {% if 'unswnb' in request.GET.data_source|default:form.data_source.value|default:"" %}
+                        <div class="alert alert-primary">
+                            <h6><i class="bi bi-database me-2"></i>Используется: UNSW-NB15</h6>
+                            <p class="mb-0">
+                                65,865 образцов для обучения моделей ML | 
+                                <strong class="text-success">✅ Доступны две опции</strong>
+                            </p>
+                        </div>
+                        {% elif 'custom' in request.GET.data_source|default:form.data_source.value|default:"" %}
+                        <div class="alert alert-warning">
+                            <h6><i class="bi bi-upload me-2"></i>Используется: Пользовательские данные</h6>
+                            <p class="mb-0">
+                                Пользовательский набор данных | 
+                                <strong class="text-warning">⚠️ Только новая модель</strong>
+                            </p>
+                        </div>
+                        {% elif 'network' in request.GET.data_source|default:form.data_source.value|default:"" %}
+                        <div class="alert alert-success">
+                            <h6><i class="bi bi-hdd-network me-2"></i>Используется: Сетевые данные</h6>
+                            <p class="mb-0">
+                                Анализ сетевого трафика | 
+                                <strong class="text-warning">⚠️ Только новая модель</strong>
+                            </p>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-info-circle me-2"></i>Выберите источник данных</h6>
+                            <p class="mb-0">Используйте панель управления для выбора UNSW-NB15, сетевых или пользовательских данных</p>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle me-2"></i>Выберите источник данных</h6>
+                        <p class="mb-0">Используйте панель управления для выбора UNSW-NB15, сетевых или пользовательских данных</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Étapes d'analyse -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-list-ol me-2"></i>Шаги ML анализа</h5>
+                </div>
+                <div class="card-body">
+                    <div class="steps">
+                        <div class="step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h6>Выбор типа модели</h6>
+                                <small>✅ Новая или ✅ Предобученная</small>
+                            </div>
+                        </div>
+                        <div class="step active">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h6>Настройка параметров</h6>
+                                <small>Выбор алгоритма и данных</small>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h6>Запуск анализа</h6>
+                                <small>Обучение/Тестирование</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Indicateur du type de modèle -->
+    {% if request.GET.model_type %}
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="alert {% if request.GET.model_type == 'new' %}alert-primary{% else %}alert-success{% endif %}">
+                <i class="bi bi-diagram-3 me-2"></i>
+                <strong>
+                    Вы выбрали: 
+                    {% if request.GET.model_type == 'new' %}
+                        <span class="badge bg-primary">Новую модель</span>
+                    {% else %}
+                        <span class="badge bg-success">Предобученную модель</span>
+                    {% endif %}
+                </strong>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Formulaire selon le type -->
+    {% if request.GET.model_type == 'pretrained' and 'unswnb' in request.GET.data_source|default:"" %}
+    <!-- Formulaire pour modèle pré-entraîné (seulement UNSW-NB15) -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-download me-2"></i>Настройки предобученной модели</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'detection_app:ml_training' %}" id="pretrainedForm">
+                        {% csrf_token %}
+                        
+                        <!-- Type de modèle caché -->
+                        <input type="hidden" name="model_type" value="pretrained">
+                        <input type="hidden" name="data_source" value="{{ request.GET.data_source|default:'unswnb_train' }}">
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="analysis_name" class="form-label">Название анализа</label>
+                                    <input type="text" class="form-control" id="analysis_name" name="analysis_name" 
+                                           value="Тест предобученной модели" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="selected_model" class="form-label">Выбор модели</label>
+                                    <select class="form-select" id="selected_model" name="selected_model" required>
+                                        <option value="">Выберите модель...</option>
+                                        {% for model in pretrained_models %}
+                                        <option value="{{ model.id }}">{{ model.name }} (точность: {{ model.accuracy }})</option>
+                                        {% empty %}
+                                        <option value="" disabled>Нет доступных моделей</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">
+                                        Выберите предобученную модель для тестирования
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="classification_type" class="form-label">Тип классификации</label>
+                                    <select class="form-select" id="classification_type" name="classification_type">
+                                        <option value="binary" selected>Бинарная (Нормальное/Аномальное)</option>
+                                        <option value="multiclass">Многоклассовая (Все типы атак)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="test_size" class="form-label">Размер тестовых данных (%)</label>
+                                    <input type="range" class="form-range" id="test_size" name="test_size" 
+                                           min="10" max="50" value="20" oninput="updateTestSizeValue(this.value)">
+                                    <div class="d-flex justify-content-between">
+                                        <small>10%</small>
+                                        <small id="testSizeValue">20%</small>
+                                        <small>50%</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-info-circle me-2"></i>Информация о предобученной модели:</h6>
+                            <ul class="mb-0">
+                                <li>✅ Модель уже обучена на UNSW-NB15</li>
+                                <li>✅ Быстрое тестирование без обучения</li>
+                                <li>✅ Используйте для быстрой оценки эффективности</li>
+                                <li>⚠️ Невозможно изменить параметры обучения</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'detection_app:analysis_selection' %}?data_source={{ request.GET.data_source|default:'unswnb_train' }}" 
+                               class="btn btn-outline-secondary me-2">
+                                <i class="bi bi-arrow-left me-2"></i>Изменить тип модели
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-play-fill me-2"></i>Протестировать модель
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <!-- Formulaire pour nouvelle modèle (par défaut) -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Настройки новой модели</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'detection_app:ml_training' %}" id="mlForm">
+                        {% csrf_token %}
+                        
+                        <!-- Type de modèle caché -->
+                        <input type="hidden" name="model_type" value="new">
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <!-- Nom de l'analyse -->
+                                <div class="mb-3">
+                                    <label for="analysis_name" class="form-label">Название анализа</label>
+                                    <input type="text" class="form-control" id="analysis_name" name="analysis_name" 
+                                           value="{{ form.analysis_name.value|default:'Мой ML анализ' }}" required>
+                                </div>
+                                
+                                <!-- Source de données -->
+                                <div class="mb-3">
+                                    <label for="data_source" class="form-label">Источник данных</label>
+                                    <select class="form-select" id="data_source" name="data_source" required>
+                                        <option value="unswnb_train" {% if 'unswnb_train' in form.data_source.value|default:request.GET.data_source|default:'' %}selected{% endif %}>
+                                            UNSW-NB15 (Обучение)
+                                        </option>
+                                        <option value="unswnb_test" {% if 'unswnb_test' in form.data_source.value|default:request.GET.data_source|default:'' %}selected{% endif %}>
+                                            UNSW-NB15 (Тестирование)
+                                        </option>
+                                        <option value="custom" {% if 'custom' in form.data_source.value|default:request.GET.data_source|default:'' %}selected{% endif %}>
+                                            Пользовательские данные
+                                        </option>
+                                        <option value="network" {% if 'network' in form.data_source.value|default:request.GET.data_source|default:'' %}selected{% endif %}>
+                                            Сетевые данные
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Algorithme -->
+                                <div class="mb-3">
+                                    <label for="algorithm" class="form-label">Алгоритм ML</label>
+                                    <select class="form-select" id="algorithm" name="algorithm" required 
+                                            onchange="updateAlgorithmParams()">
+                                        <option value="random_forest">Random Forest</option>
+                                        <option value="gradient_boosting">Gradient Boosting</option>
+                                        <option value="svm">Support Vector Machine</option>
+                                        <option value="knn">K-Nearest Neighbors</option>
+                                        <option value="logistic_regression">Logistic Regression</option>
+                                        <option value="extra_trees">Extra Trees</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <!-- Type de classification -->
+                                <div class="mb-3">
+                                    <label for="classification_type" class="form-label">Тип классификации</label>
+                                    <select class="form-select" id="classification_type" name="classification_type">
+                                        <option value="binary">Бинарная (Нормальное/Аномальное)</option>
+                                        <option value="multiclass" selected>Многоклассовая (Все типы атак)</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Taille de l'échantillon -->
+                                <div class="mb-3">
+                                    <label for="sample_size" class="form-label">Размер выборки</label>
+                                    <select class="form-select" id="sample_size" name="sample_size">
+                                        <option value="1000">1,000 записей (быстро)</option>
+                                        <option value="5000" selected>5,000 записей (рекомендуется)</option>
+                                        <option value="10000">10,000 записей (точно)</option>
+                                        <option value="full">Полный набор</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Taille du test -->
+                                <div class="mb-3">
+                                    <label for="test_size" class="form-label">Размер тестовых данных (%)</label>
+                                    <input type="range" class="form-range" id="test_size" name="test_size" 
+                                           min="10" max="50" value="20" oninput="updateTestSizeValue(this.value)">
+                                    <div class="d-flex justify-content-between">
+                                        <small>10%</small>
+                                        <small id="testSizeValue">20%</small>
+                                        <small>50%</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Paramètres d'algorithme dynamiques -->
+                        <div class="row mb-4" id="algorithmParams">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Параметры алгоритма</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="random_forest_params" style="display: block;">
+                                            <div class="row">
+                                                <div class="col-md-4">
+                                                    <label for="rf_n_estimators" class="form-label">Количество деревьев</label>
+                                                    <input type="number" class="form-control" id="rf_n_estimators" 
+                                                           name="rf_n_estimators" value="100" min="10" max="500">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="rf_max_depth" class="form-label">Макс. глубина</label>
+                                                    <input type="number" class="form-control" id="rf_max_depth" 
+                                                           name="rf_max_depth" value="10" min="1" max="50">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="rf_min_samples_split" class="form-label">Мин. разделений</label>
+                                                    <input type="number" class="form-control" id="rf_min_samples_split" 
+                                                           name="rf_min_samples_split" value="2" min="2" max="20">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Visualisation du split -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Распределение данных</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="split-visualization">
+                                            <div class="train-section" style="width: 80%;">
+                                                <div class="section-label">ОБУЧЕНИЕ (80%)</div>
+                                                <div class="section-bar" style="height: 30px; background-color: #4ECDC4;"></div>
+                                            </div>
+                                            <div class="test-section" style="width: 20%;">
+                                                <div class="section-label">ТЕСТ (20%)</div>
+                                                <div class="section-bar" style="height: 30px; background-color: #FF6B6B;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            <small class="text-muted">Изменяйте ползунок выше для настройки соотношения</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Boutons d'action -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'detection_app:analysis_selection' %}?data_source={{ request.GET.data_source|default:'unswnb_train' }}" 
+                               class="btn btn-outline-secondary me-2">
+                                <i class="bi bi-arrow-left me-2"></i>Изменить тип модели
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-play-fill me-2"></i>Обучить модель
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ============================================
+// FONCTIONS POUR LA PAGE DE SÉLECTION SIMPLE
+// ============================================
+let selectedModelType = 'new';
+let isUnswnb = false;
+
+// Déterminer si UNSW-NB15 (pour la page de sélection)
+function initSelectionPage() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const dataSource = urlParams.get('data_source') || '';
+    
+    if (dataSource.includes('unswnb')) {
+        isUnswnb = true;
+        updateUIForUnswnb();
+    } else {
+        isUnswnb = false;
+        updateUIForOtherData();
+    }
+    
+    // Vérifier si un type de modèle est passé dans l'URL
+    const urlModelType = urlParams.get('model_type');
+    if (urlModelType === 'pretrained' && isUnswnb) {
+        selectModelType('pretrained');
+    } else {
+        selectModelType('new');
+    }
+}
+
+function updateUIForUnswnb() {
+    // Mettre à jour les icônes
+    const newModelIcon = document.getElementById('newModelIcon');
+    const pretrainedModelIcon = document.getElementById('pretrainedModelIcon');
+    
+    if (newModelIcon) newModelIcon.textContent = '✅';
+    if (pretrainedModelIcon) pretrainedModelIcon.textContent = '✅';
+    
+    // Mettre à jour les points
+    for (let i = 1; i <= 4; i++) {
+        const point = document.getElementById('point' + i);
+        if (point) point.textContent = '✅';
+    }
+    
+    // Mettre à jour le badge
+    const newModelBadge = document.getElementById('newModelBadge');
+    if (newModelBadge) {
+        newModelBadge.textContent = 'Рекомендуется для UNSW-NB15';
+        newModelBadge.className = 'badge bg-primary p-2';
+    }
+    
+    // Mettre à jour le label
+    const newModelLabel = document.getElementById('newModelLabel');
+    if (newModelLabel) newModelLabel.textContent = 'Выбрать этот вариант';
+    
+    // Mettre à jour les recommandations
+    const recommendations = document.getElementById('recommendations');
+    if (recommendations) {
+        recommendations.className = 'alert alert-info';
+        recommendations.innerHTML = `
+            <h6><i class="bi bi-info-circle me-2"></i>Рекомендации:</h6>
+            <ul class="mb-0">
+                <li><strong>✅ Новая модель:</strong> Выберите, если у вас есть полный набор данных для обучения</li>
+                <li><strong>✅ Предобученная модель:</strong> Выберите для быстрого тестирования или если у вас мало данных</li>
+                <li>Вы можете загрузить свои предобученные модели в разделе "Управление моделями"</li>
+            </ul>
+        `;
+    }
+}
+
+function updateUIForOtherData() {
+    const dataSourceType = getDataSourceDisplay();
+    const pretrainedContainer = document.getElementById('pretrainedModelContainer');
+    
+    // Remplacer par un message d'avertissement
+    if (pretrainedContainer) {
+        pretrainedContainer.innerHTML = `
+            <div class="card h-100 border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>⚠️ Предобученные модели</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Доступны только для UNSW-NB15</strong></p>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Для <strong>${dataSourceType}</strong> предобученные модели не доступны.
+                    </div>
+                    <p class="text-muted small">
+                        <i class="bi bi-lightbulb me-1"></i>
+                        Вы можете загрузить данные в формате UNSW-NB15 или использовать стандартный датасет для доступа к предобученным моделям.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-outline-warning w-100">
+                        <i class="bi bi-database me-2"></i>Изменить источник данных
+                    </a>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function getDataSourceDisplay() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const dataSource = urlParams.get('data_source') || '';
+    
+    if (dataSource.includes('custom')) return 'Пользовательские данные';
+    if (dataSource.includes('network')) return 'Сетевые данные';
+    return 'этого типа данных';
+}
+
+function selectModelType(type) {
+    // Pour les données non-UNSW-NB15, forcer "new"
+    if (!isUnswnb) {
+        type = 'new';
+        alert('⚠️ Для этого типа данных доступно только обучение новой модели');
+    }
+    
+    selectedModelType = type;
+    
+    if (type === 'new') {
+        const newModelRadio = document.getElementById('newModelRadio');
+        const pretrainedModelRadio = document.getElementById('pretrainedModelRadio');
+        const newModelOption = document.getElementById('newModelOption');
+        const pretrainedModelOption = document.getElementById('pretrainedModelOption');
+        
+        if (newModelRadio) newModelRadio.checked = true;
+        if (pretrainedModelRadio) pretrainedModelRadio.checked = false;
+        
+        if (newModelOption) newModelOption.classList.add('selected');
+        if (pretrainedModelOption) pretrainedModelOption.classList.remove('selected');
+    } else {
+        const newModelRadio = document.getElementById('newModelRadio');
+        const pretrainedModelRadio = document.getElementById('pretrainedModelRadio');
+        const newModelOption = document.getElementById('newModelOption');
+        const pretrainedModelOption = document.getElementById('pretrainedModelOption');
+        
+        if (pretrainedModelRadio) pretrainedModelRadio.checked = true;
+        if (newModelRadio) newModelRadio.checked = false;
+        
+        if (pretrainedModelOption) pretrainedModelOption.classList.add('selected');
+        if (newModelOption) newModelOption.classList.remove('selected');
+    }
+}
+
+function continueToFullConfiguration() {
+    // Rediriger vers la page complète avec le type sélectionné
+    const modelType = selectedModelType;
+    const dataSource = "{{ request.GET.data_source|default:'unswnb_train' }}";
+    window.location.href = "{% url 'detection_app:ml_training' %}?model_type=" + modelType + "&data_source=" + dataSource;
+}
+
+// ============================================
+// FONCTIONS POUR LA PAGE COMPLÈTE
+// ============================================
+
+// Mettre à jour l'affichage de la taille du test
+function updateTestSizeValue(value) {
+    const testSizeValue = document.getElementById('testSizeValue');
+    if (testSizeValue) {
+        testSizeValue.textContent = value + '%';
+        
+        // Mettre à jour la visualisation
+        const trainWidth = 100 - parseInt(value);
+        const testWidth = parseInt(value);
+        
+        const trainSection = document.querySelector('.train-section');
+        const testSection = document.querySelector('.test-section');
+        
+        if (trainSection && testSection) {
+            trainSection.style.width = trainWidth + '%';
+            testSection.style.width = testWidth + '%';
+            
+            const trainLabel = trainSection.querySelector('.section-label');
+            const testLabel = testSection.querySelector('.section-label');
+            
+            if (trainLabel) trainLabel.textContent = 'ОБУЧЕНИЕ (' + trainWidth + '%)';
+            if (testLabel) testLabel.textContent = 'ТЕСТ (' + testWidth + '%)';
+        }
+    }
+}
+
+// Mettre à jour les paramètres d'algorithme
+function updateAlgorithmParams() {
+    const algorithmSelect = document.getElementById('algorithm');
+    if (algorithmSelect) {
+        const algorithm = algorithmSelect.value;
+        
+        // Masquer tous les paramètres
+        const algorithmParams = document.getElementById('algorithmParams');
+        if (algorithmParams) {
+            const allParams = algorithmParams.querySelectorAll('div[id$="_params"]');
+            allParams.forEach(div => {
+                div.style.display = 'none';
+            });
+            
+            // Afficher les paramètres pertinents
+            const relevantParams = document.getElementById(algorithm + '_params');
+            if (relevantParams) {
+                relevantParams.style.display = 'block';
+            }
+        }
+    }
+}
+
+// Initialisation globale
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser la page de sélection si les éléments existent
+    const isSelectionPage = document.getElementById('newModelOption') !== null;
+    
+    if (isSelectionPage) {
+        initSelectionPage();
+    } else {
+        // Initialiser la page complète
+        updateTestSizeValue(20);
+        updateAlgorithmParams();
+        
+        // Vérifier si on doit forcer "new" pour les données non-UNSW-NB15
+        const dataSource = "{{ request.GET.data_source|default:'' }}";
+        if (dataSource && !dataSource.includes('unswnb')) {
+            // Cacher l'option pretrained si elle est visible
+            const pretrainedForm = document.getElementById('pretrainedForm');
+            if (pretrainedForm) {
+                pretrainedForm.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Предобученные модели недоступны</strong>
+                        <p>Для данных типа "${dataSource}" доступно только обучение новой модели.</p>
+                        <a href="{% url 'detection_app:analysis_selection' %}?data_source=${dataSource}" 
+                           class="btn btn-warning">
+                           <i class="bi bi-arrow-left me-2"></i>Вернуться к выбору
+                        </a>
+                    </div>
+                `;
+            }
+        }
+    }
+});
+</script>
+
+<style>
+.method-option-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.method-option-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.method-option-card.selected {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.method-option-card:nth-child(2).selected {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
+}
+
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.steps {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.step {
+    text-align: center;
+    flex: 1;
+    position: relative;
+}
+
+.step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    right: -50%;
+    width: 100%;
+    height: 2px;
+    background-color: #dee2e6;
+    z-index: 1;
+}
+
+.step.active:not(:last-child)::after {
+    background-color: #0d6efd;
+}
+
+.step-number {
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    border-radius: 50%;
+    background-color: #dee2e6;
+    color: #6c757d;
+    margin: 0 auto 10px;
+    z-index: 2;
+    position: relative;
+}
+
+.step.active .step-number {
+    background-color: #0d6efd;
+    color: white;
+    font-weight: bold;
+}
+
+.step-content h6 {
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+}
+
+.step-content small {
+    color: #6c757d;
+    font-size: 0.8rem;
+}
+
+.split-visualization {
+    display: flex;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.train-section, .test-section {
+    text-align: center;
+    padding: 5px 0;
+}
+
+.section-label {
+    font-size: 0.8rem;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+venv*/
+env/
+.venv/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.log
+debug.log
+media/
+staticfiles/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Données et modèles volumineux
+data/
+trained_models/
+predictions/
+fusion_work/
+*.pkl
+*.joblib
+*.h5
+
+# Secrets
+.env
+.env.local

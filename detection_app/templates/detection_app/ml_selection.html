@@ -1,0 +1,255 @@
+<!-- detection_app/templates/detection_app/ml_selection.html -->
+{% extends 'base.html' %}
+
+{% block title %}Выбор типа модели - IDS System{% endblock %}
+{% block page_title %}Выбор типа модели ML{% endblock %}
+{% block icon %}bi-cpu{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Afficher le type de données -->
+    {% if data_source %}
+    <div class="alert alert-info mb-3">
+        <i class="bi bi-database me-2"></i>
+        <strong>Источник данных:</strong> 
+        {% if 'unswnb' in data_source %}
+            <span class="badge bg-primary">UNSW-NB15</span>
+        {% elif 'custom' in data_source %}
+            <span class="badge bg-warning">Пользовательские данные</span>
+        {% elif 'network' in data_source %}
+            <span class="badge bg-success">Сетевые данные</span>
+        {% else %}
+            <span class="badge bg-secondary">{{ data_source }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Message spécifique selon le type de données -->
+    {% if is_unswnb %}
+    <div class="alert alert-success mb-4">
+        <i class="bi bi-check-circle me-2"></i>
+        <strong>✅ Доступны два варианта</strong> - Вы можете выбрать обучение новой модели или использование предобученной
+    </div>
+    {% else %}
+    <div class="alert alert-warning mb-4">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>⚠️ Доступен только один вариант</strong> - Для этого типа данных доступно только обучение новой модели
+    </div>
+    {% endif %}
+    
+    <!-- LES DEUX OPTIONS ✅ (SEULEMENT POUR UNSW-NB15) -->
+    {% if is_unswnb %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 method-option-card" id="newModelOption" onclick="selectModelType('new')">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>✅ Обучить новую модель</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Обучение модели с нуля на UNSW-NB15</strong></p>
+                    <ul>
+                        <li>✅ Использует полный набор UNSW-NB15 для обучения</li>
+                        <li>✅ Полный контроль над параметрами</li>
+                        <li>✅ Можно выбрать любой алгоритм ML</li>
+                        <li>✅ Идеально для точной настройки</li>
+                    </ul>
+                    <div class="text-center mt-3">
+                        <span class="badge bg-primary p-2">Рекомендуется для UNSW-NB15</span>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="model_type" value="new" id="newModelRadio" checked>
+                        <label class="form-check-label" for="newModelRadio">
+                            <strong>Выбрать этот вариант</strong>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card h-100 method-option-card" id="pretrainedModelOption" onclick="selectModelType('pretrained')">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-download me-2"></i>✅ Использовать предобученную модель</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Использование модели, обученной на UNSW-NB15</strong></p>
+                    <ul>
+                        <li>✅ Быстрое тестирование без обучения</li>
+                        <li>✅ Использование моделей экспертов, обученных на UNSW-NB15</li>
+                        <li>✅ Возможность дообучения (fine-tuning)</li>
+                        <li>✅ Идеально для быстрой оценки</li>
+                    </ul>
+                    <div class="text-center mt-3">
+                        <span class="badge bg-success p-2">Быстрый анализ UNSW-NB15</span>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="model_type" value="pretrained" id="pretrainedModelRadio">
+                        <label class="form-check-label" for="pretrainedModelRadio">
+                            <strong>Выбрать этот вариант</strong>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recommandations pour UNSW-NB15 -->
+    <div class="alert alert-info">
+        <h6><i class="bi bi-info-circle me-2"></i>Рекомендации для UNSW-NB15:</h6>
+        <ul class="mb-0">
+            <li><strong>✅ Новая модель:</strong> Выберите, если вы хотите обучить модель специально для ваших нужд</li>
+            <li><strong>✅ Предобученная модель:</strong> Выберите для быстрого тестирования с моделями, уже обученными на UNSW-NB15</li>
+        </ul>
+    </div>
+    
+    {% else %}
+    <!-- UNE SEULE OPTION POUR LES AUTRES DONNÉES -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Обучить новую модель</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Обучение модели с нуля для {{ data_source|default:"ваших данных" }}</strong></p>
+                    <ul>
+                        <li>✅ Использует выбранные данные для обучения</li>
+                        <li>✅ Полный контроль над параметрами</li>
+                        <li>✅ Можно выбрать любой алгоритм ML</li>
+                        <li>✅ Необходимо для новых или пользовательских данных</li>
+                    </ul>
+                    <div class="text-center mt-3">
+                        <span class="badge bg-warning p-2">Обязательно для пользовательских данных</span>
+                    </div>
+                    <p class="text-muted mt-3">
+                        <small>
+                            <i class="bi bi-info-circle me-1"></i>
+                            Предобученные модели доступны только для UNSW-NB15. Для других данных необходимо обучить новую модель.
+                        </small>
+                    </p>
+                </div>
+                <div class="card-footer text-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="model_type" value="new" id="newModelRadio" checked disabled>
+                        <label class="form-check-label" for="newModelRadio">
+                            <strong>Единственный доступный вариант</strong>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recommandations pour autres données -->
+    <div class="alert alert-warning">
+        <h6><i class="bi bi-exclamation-triangle me-2"></i>Важная информация:</h6>
+        <ul class="mb-0">
+            <li><strong>⚠️ Предобученные модели доступны только для UNSW-NB15</strong></li>
+            <li>Для пользовательских или сетевых данных необходимо обучить новую модель</li>
+            <li>Убедитесь, что ваши данные правильно подготовлены для обучения</li>
+        </ul>
+    </div>
+    
+    <!-- Cacher la sélection pour les autres données -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Forcer la sélection sur "new" pour les données non-UNSW-NB15
+            selectedModelType = 'new';
+        });
+    </script>
+    {% endif %}
+    
+    <!-- Boutons -->
+    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+        <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left me-2"></i>Изменить данные
+        </a>
+        <button type="button" class="btn btn-primary" onclick="continueToFullConfiguration()">
+            {% if is_unswnb %}
+            <i class="bi bi-arrow-right me-2"></i>Продолжить к настройкам
+            {% else %}
+            <i class="bi bi-play-fill me-2"></i>Начать обучение модели
+            {% endif %}
+        </button>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+let selectedModelType = 'new';
+
+function selectModelType(type) {
+    // Pour les données non-UNSW-NB15, forcer "new"
+    {% if not is_unswnb %}
+    type = 'new';
+    {% endif %}
+    
+    selectedModelType = type;
+    
+    if (type === 'new') {
+        document.getElementById('newModelRadio').checked = true;
+        document.getElementById('pretrainedModelRadio').checked = false;
+        document.getElementById('newModelOption').classList.add('selected');
+        document.getElementById('pretrainedModelOption').classList.remove('selected');
+    } else {
+        document.getElementById('pretrainedModelRadio').checked = true;
+        document.getElementById('newModelRadio').checked = false;
+        document.getElementById('pretrainedModelOption').classList.add('selected');
+        document.getElementById('newModelOption').classList.remove('selected');
+    }
+}
+
+function continueToFullConfiguration() {
+    // Rediriger vers la page complète
+    const modelType = selectedModelType;
+    const dataSource = "{{ data_source|default:'unswnb_train' }}";
+    window.location.href = "{% url 'detection_app:ml_training' %}?model_type=" + modelType + "&data_source=" + dataSource;
+}
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', function() {
+    // Vérifier si un type de modèle est passé dans l'URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlModelType = urlParams.get('model_type');
+    
+    if (urlModelType === 'pretrained' && {% if is_unswnb %}true{% else %}false{% endif %}) {
+        selectModelType('pretrained');
+    } else {
+        selectModelType('new');
+    }
+});
+</script>
+
+<style>
+.method-option-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.method-option-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.method-option-card.selected {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.method-option-card:nth-child(2).selected {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
+}
+
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+</style>
+{% endblock %}
+{% endblock %}

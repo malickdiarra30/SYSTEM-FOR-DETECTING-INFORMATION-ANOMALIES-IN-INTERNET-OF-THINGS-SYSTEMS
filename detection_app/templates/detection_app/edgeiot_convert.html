@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Конвертация Edge-IIoTset{% endblock %}
+{% block page_title %}Конвертация Edge-IIoTset{% endblock %}
+{% block icon %}bi-arrow-repeat{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="bi bi-arrow-repeat me-2"></i>
+                        Конвертация Edge-IIoTset
+                    </h4>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Доступные конвертации:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>→ UNSW-NB15</strong> : Маппинг 14 типов атак в 9 категорий UNSW</li>
+                            <li><strong>→ .log (Zeek-like)</strong> : Формат, совместимый с Zeek IDS</li>
+                            <li><strong>→ .json (Zeek-like)</strong> : JSON формат для внешнего анализа</li>
+                        </ul>
+                    </div>
+                    
+                    {% if conversion_done %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        <strong>Конвертация успешно завершена!</strong>
+                        <p>{{ record_count }} записей конвертировано.</p>
+                        {% if results.unswnb_file %}
+                        <a href="{{ results.unswnb_file }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-download me-1"></i>Скачать UNSW-NB15 CSV
+                        </a>
+                        {% endif %}
+                        {% if results.log_file %}
+                        <a href="{{ results.log_file }}" class="btn btn-sm btn-success">
+                            <i class="bi bi-download me-1"></i>Скачать .log Zeek
+                        </a>
+                        {% endif %}
+                        {% if results.json_file %}
+                        <a href="{{ results.json_file }}" class="btn btn-sm btn-info">
+                            <i class="bi bi-download me-1"></i>Скачать .json
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.source_file.label }}</label>
+                            {{ form.source_file }}
+                            <small class="form-text text-muted">
+                                CSV файл Edge-IIoTset (DNN-EdgeIIoT-dataset.csv)
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.target_format.label }}</label>
+                            {{ form.target_format }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.include_mapping }}
+                                <label class="form-check-label">{{ form.include_mapping.label }}</label>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-secondary">
+                            <h6><i class="bi bi-diagram-3 me-2"></i>Маппинг Edge-IIoT → UNSW-NB15</h6>
+                            <div class="row small mt-2">
+                                <div class="col-md-6">
+                                    <strong>DoS:</strong> DDoS_UDP, DDoS_TCP, DDoS_HTTP, DDoS_ICMP<br>
+                                    <strong>Backdoor:</strong> Backdoor<br>
+                                    <strong>Exploits:</strong> SQL_injection, XSS, Uploading
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Generic:</strong> Ransomware, Password, MITM<br>
+                                    <strong>Reconnaissance:</strong> Port_Scanning, Vulnerability_scanner, Fingerprinting<br>
+                                    <strong>Normal:</strong> Normal
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'detection_app:dashboard' %}" class="btn btn-outline-secondary me-2">
+                                <i class="bi bi-arrow-left me-2"></i>Отмена
+                            </a>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="bi bi-arrow-repeat me-2"></i>Конвертировать
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

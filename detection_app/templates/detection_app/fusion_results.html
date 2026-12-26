@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+{% block title %}Результаты объединения{% endblock %}
+{% block page_title %}Результаты объединения{% endblock %}
+{% block icon %}bi-diagram-3{% endblock %}
+
+{% block extra_css %}
+<style>
+    .matrix-card {
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .matrix-card:hover {
+        transform: scale(1.02);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .matrix-card img {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    .modal-img {
+        width: 100%;
+        height: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h3><i class="bi bi-diagram-3"></i> {{ session.analysis_name }}</h3>
+
+    <!-- ============================================================ -->
+    <!-- MÉTRIQUE + SEUIL -->
+    <!-- ============================================================ -->
+    <div class="mb-3">
+        <p><strong>Метрика:</strong>
+            {% if selected_metric == 'recall' %}Recall
+            {% elif selected_metric == 'precision' %}Precision
+            {% elif selected_metric == 'f1_score' %}F1-score
+            {% else %}{{ selected_metric }}{% endif %}
+        </p>
+        <p><strong>Пороговое значение T:</strong> {{ T_SEUIL }}</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- РЕЗУЛЬТАТЫ ПО КЛАССАМ -->
+    <!-- ============================================================ -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-table me-2"></i>Результаты по классам</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Класс</th>
+                            <th>Истинные</th>
+                            <th>ML (TP)</th>
+                            <th>Zeek (TP)</th>
+                            <th>Expert (TP)</th>
+                            <th>2 из 3 (TP)</th>
+                            <th>R (Recall)</th>
+                            <th>R (Precision)</th>
+                            <th>R (F1)</th>
+                            <th>Не обнаружено</th>
+                            <th>ВГ</th>
+                            <th>2 из 3 ≤ ВГ ?</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in attack_stats %}
+                        <tr>
+                            <td><strong>{{ stat.attack_type }}</strong></td>
+                            <td>{{ stat.true_count }}</td>
+                            <td>{{ stat.ml_count }}</td>
+                            <td>{{ stat.zeek_count }}</td>
+                            <td>{{ stat.expert_count }}</td>
+                            <td>{{ stat.tp_2sur3 }}</td>
+                            <td>{{ stat.tp_union }}</td>
+                            <td>{{ stat.tp_r_precision }}</td>
+                            <td>{{ stat.tp_r_f1 }}</td>
+                            <td>{{ stat.not_detected }}</td>
+                            <td>{{ stat.borne_sup }}</td>
+                            <td>
+                                {% if stat.verification == 'верно' %}
+                                    <span class="badge bg-success">{{ stat.verification }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ stat.verification }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4.9 : ВЕСОВЫЕ КОЭФФИЦИЕНТЫ m_nj — ОДНА ФИГУРА ПО МЕТРИКЕ -->
+    <!-- ============================================================ -->
+    {% if selected_metric == 'recall' %}
+        {% for key, fig in figures.items %}
+            {% if key == 'bar_Recall' %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Весовые коэффициенты m_nj — Recall</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ fig.title }}</h6>
+                    <img src="data:image/png;base64,{{ fig.img }}"
+                         alt="{{ fig.title }}" class="img-fluid border">
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% elif selected_metric == 'precision' %}
+        {% for key, fig in figures.items %}
+            {% if key == 'bar_Precision' %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Весовые коэффициенты m_nj — Precision</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ fig.title }}</h6>
+                    <img src="data:image/png;base64,{{ fig.img }}"
+                         alt="{{ fig.title }}" class="img-fluid border">
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% elif selected_metric == 'f1_score' %}
+        {% for key, fig in figures.items %}
+            {% if key == 'bar_F1' %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Весовые коэффициенты m_nj — F1-score</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ fig.title }}</h6>
+                    <img src="data:image/png;base64,{{ fig.img }}"
+                         alt="{{ fig.title }}" class="img-fluid border">
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <!-- ============================================================ -->
+    <!-- 4.10 : МАТРИЦЫ ОШИБОК — 3 В РЯД -->
+    <!-- ============================================================ -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Матрицы ошибок</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for key, fig in figures.items %}
+                    {% if fig.group == '4.10' %}
+                    <div class="col-md-4 mb-3">
+                        <div class="matrix-card" data-bs-toggle="modal" data-bs-target="#modal_{{ key }}">
+                            <h6>{{ fig.title }}</h6>
+                            <img src="data:image/png;base64,{{ fig.img }}"
+                                 alt="{{ fig.title }}" class="img-fluid border">
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4.11 : МАТРИЦЫ СРАВНЕНИЯ — 3 В РЯД -->
+    <!-- ============================================================ -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Матрицы сравнения</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for key, fig in figures.items %}
+                    {% if fig.group == '4.11' %}
+                    <div class="col-md-4 mb-3">
+                        <div class="matrix-card" data-bs-toggle="modal" data-bs-target="#modal_{{ key }}">
+                            <h6>{{ fig.title }}</h6>
+                            <img src="data:image/png;base64,{{ fig.img }}"
+                                 alt="{{ fig.title }}" class="img-fluid border">
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4.12 : МАТРИЦЫ СОГЛАСОВАННОСТИ — 3 В РЯД -->
+    <!-- ============================================================ -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Матрицы согласованности</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for key, fig in figures.items %}
+                    {% if fig.group == '4.12' %}
+                    <div class="col-md-4 mb-3">
+                        <div class="matrix-card" data-bs-toggle="modal" data-bs-target="#modal_{{ key }}">
+                            <h6>{{ fig.title }}</h6>
+                            <img src="data:image/png;base64,{{ fig.img }}"
+                                 alt="{{ fig.title }}" class="img-fluid border">
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4.13 : МАТРИЦЫ ОТНОШЕНИЙ — 3 В РЯД -->
+    <!-- ============================================================ -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Матрицы отношений</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for key, fig in figures.items %}
+                    {% if fig.group == '4.13' %}
+                    <div class="col-md-4 mb-3">
+                        <div class="matrix-card" data-bs-toggle="modal" data-bs-target="#modal_{{ key }}">
+                            <h6>{{ fig.title }}</h6>
+                            <img src="data:image/png;base64,{{ fig.img }}"
+                                 alt="{{ fig.title }}" class="img-fluid border">
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4.14 : СВОДНАЯ МАТРИЦА ОТНОШЕНИЙ — ОТДЕЛЬНО -->
+    <!-- ============================================================ -->
+    {% for key, fig in figures.items %}
+        {% if fig.group == '4.14' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Сводная матрица отношений</h5>
+            </div>
+            <div class="card-body">
+                <div class="matrix-card" data-bs-toggle="modal" data-bs-target="#modal_{{ key }}">
+                    <h6>{{ fig.title }}</h6>
+                    <img src="data:image/png;base64,{{ fig.img }}"
+                         alt="{{ fig.title }}" class="img-fluid border">
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+
+    <!-- ============================================================ -->
+    <!-- 4.15 : КРИВЫЕ ПОРОГА T — ОТДЕЛЬНО -->
+    <!-- ============================================================ -->
+    {% for key, fig in figures.items %}
+        {% if fig.group == '4.15' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Кривые порога T</h5>
+            </div>
+            <div class="card-body">
+                <h6>{{ fig.title }}</h6>
+                <img src="data:image/png;base64,{{ fig.img }}"
+                     alt="{{ fig.title }}" class="img-fluid border">
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+
+    <!-- ============================================================ -->
+    <!-- 4.16 : ОБОБЩЕНИЕ РЕЗУЛЬТАТОВ — ОТДЕЛЬНО -->
+    <!-- ============================================================ -->
+    {% for key, fig in figures.items %}
+        {% if fig.group == '4.16' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Обобщение результатов</h5>
+            </div>
+            <div class="card-body">
+                <h6>{{ fig.title }}</h6>
+                <img src="data:image/png;base64,{{ fig.img }}"
+                     alt="{{ fig.title }}" class="img-fluid border">
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+
+    <!-- ============================================================ -->
+    <!-- MODALES POUR AGRANDIR -->
+    <!-- ============================================================ -->
+    {% for key, fig in figures.items %}
+    <div class="modal fade" id="modal_{{ key }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ fig.title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <img src="data:image/png;base64,{{ fig.img }}"
+                         alt="{{ fig.title }}" class="modal-img">
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="mt-4">
+        <a href="{% url 'detection_app:fusion_home' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Назад к выбору
+        </a>
+        <a href="{% url 'detection_app:analysis_history' %}" class="btn btn-outline-primary ms-2">
+            <i class="bi bi-clock-history"></i> История
+        </a>
+    </div>
+</div>
+{% endblock %}

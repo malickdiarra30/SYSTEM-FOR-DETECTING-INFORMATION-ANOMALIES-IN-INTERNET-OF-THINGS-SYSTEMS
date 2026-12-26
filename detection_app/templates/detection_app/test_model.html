@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Тестирование модели - IDS System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-play-circle me-2"></i>Тестирование предобученной модели</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Информация о модели -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <h6>Модель:</h6>
+                                            <h4>{{ model_info.name|default:model_id }}</h4>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6>Точность:</h6>
+                                            <h4 class="text-success">{{ model_info.accuracy|default:"N/A" }}</h4>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6>Тип:</h6>
+                                            <h5>{{ model_info.type|default:"ML модель" }}</h5>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6>Дата обучения:</h6>
+                                            <h5>{{ model_info.upload_date|default:"N/A" }}</h5>
+                                        </div>
+                                    </div>
+                                    {% if model_info.description %}
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <h6>Описание:</h6>
+                                            <p>{{ model_info.description }}</p>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Форма тестирования -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="bi bi-input-cursor me-2"></i>Ввод тестовых данных</h6>
+                                </div>
+                                <div class="card-body">
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Тип ввода</label>
+                                            <select class="form-select" id="inputType" onchange="toggleInputType()">
+                                                <option value="manual">Ручной ввод</option>
+                                                <option value="file">Загрузить файл</option>
+                                                <option value="random">Случайные данные</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Ручной ввод -->
+                                        <div id="manualInput">
+                                            <div class="mb-3">
+                                                <label class="form-label">Введите данные (CSV формат)</label>
+                                                <textarea class="form-control" name="test_data" rows="10" 
+                                                          placeholder="Пример:
+srcip,sport,dstip,dsport,proto,state,dur,sbytes,dbytes,sttl,dttl
+192.168.1.100,12345,10.0.0.1,80,tcp,S1,0.5,1200,800,64,128"></textarea>
+                                                <div class="form-text">
+                                                    Введите данные в CSV формате. Первая строка - заголовки.
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Загрузка файла -->
+                                        <div id="fileInput" style="display: none;">
+                                            <div class="mb-3">
+                                                <label class="form-label">Загрузить CSV файл</label>
+                                                <input type="file" class="form-control" id="testFile" 
+                                                       accept=".csv,.txt" disabled>
+                                                <div class="form-text">
+                                                    Поддерживаются CSV файлы с данными для тестирования
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Случайные данные -->
+                                        <div id="randomInput" style="display: none;">
+                                            <div class="mb-3">
+                                                <label class="form-label">Количество образцов</label>
+                                                <input type="number" class="form-control" id="sampleCount" 
+                                                       min="1" max="1000" value="10" disabled>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Тип данных</label>
+                                                <select class="form-select" id="dataType" disabled>
+                                                    <option value="normal">Нормальный трафик</option>
+                                                    <option value="attack">Атаки</option>
+                                                    <option value="mixed">Смешанные данные</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-4">
+                                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                                <i class="bi bi-play-fill me-2"></i>Запустить тест
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Информация о тестировании</h6>
+                                </div>
+                                <div class="card-body">
+                                    <h5>Как работает тестирование:</h5>
+                                    <ol class="mt-3">
+                                        <li>Введите или загрузите тестовые данные</li>
+                                        <li>Модель обработает данные и сделает предсказания</li>
+                                        <li>Система покажет результаты обнаружения атак</li>
+                                        <li>Вы сможете сохранить результаты или запустить новый тест</li>
+                                    </ol>
+                                    
+                                    <div class="alert alert-info mt-4">
+                                        <h6><i class="bi bi-lightbulb me-2"></i>Советы:</h6>
+                                        <ul class="mb-0">
+                                            <li>Для лучших результатов используйте данные в формате UNSW-NB15</li>
+                                            <li>Убедитесь, что данные содержат все необходимые признаки</li>
+                                            <li>Тестирование работает быстро, так как модель уже обучена</li>
+                                            <li>Результаты можно экспортировать в CSV или PDF</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="alert alert-warning mt-3">
+                                        <h6><i class="bi bi-exclamation-triangle me-2"></i>Внимание:</h6>
+                                        <p class="mb-0">
+                                            Тестирование предобученной модели не требует обучения. 
+                                            Модель сразу готова к работе с новыми данными.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Примеры данных -->
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="bi bi-table me-2"></i>Пример формата данных</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead>
+                                                <tr class="table-light">
+                                                    <th>srcip</th>
+                                                    <th>sport</th>
+                                                    <th>dstip</th>
+                                                    <th>dsport</th>
+                                                    <th>proto</th>
+                                                    <th>state</th>
+                                                    <th>dur</th>
+                                                    <th>sbytes</th>
+                                                    <th>dbytes</th>
+                                                    <th>sttl</th>
+                                                    <th>dttl</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>192.168.1.100</td>
+                                                    <td>12345</td>
+                                                    <td>10.0.0.1</td>
+                                                    <td>80</td>
+                                                    <td>tcp</td>
+                                                    <td>S1</td>
+                                                    <td>0.5</td>
+                                                    <td>1200</td>
+                                                    <td>800</td>
+                                                    <td>64</td>
+                                                    <td>128</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>192.168.1.101</td>
+                                                    <td>54321</td>
+                                                    <td>10.0.0.2</td>
+                                                    <td>443</td>
+                                                    <td>tcp</td>
+                                                    <td>SF</td>
+                                                    <td>1.2</td>
+                                                    <td>2400</td>
+                                                    <td>1500</td>
+                                                    <td>128</td>
+                                                    <td>64</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>192.168.1.102</td>
+                                                    <td>8080</td>
+                                                    <td>10.0.0.3</td>
+                                                    <td>22</td>
+                                                    <td>tcp</td>
+                                                    <td>REJ</td>
+                                                    <td>0.1</td>
+                                                    <td>100</td>
+                                                    <td>50</td>
+                                                    <td>255</td>
+                                                    <td>255</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            Это пример CSV данных. Вы можете скопировать и вставить в поле выше.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'detection_app:model_management' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Вернуться к списку моделей
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleInputType() {
+    const inputType = document.getElementById('inputType').value;
+    
+    // Скрыть все блоки
+    document.getElementById('manualInput').style.display = 'none';
+    document.getElementById('fileInput').style.display = 'none';
+    document.getElementById('randomInput').style.display = 'none';
+    
+    // Показать выбранный блок
+    if (inputType === 'manual') {
+        document.getElementById('manualInput').style.display = 'block';
+    } else if (inputType === 'file') {
+        document.getElementById('fileInput').style.display = 'block';
+    } else if (inputType === 'random') {
+        document.getElementById('randomInput').style.display = 'block';
+    }
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    toggleInputType();
+});
+</script>
+{% endblock %}

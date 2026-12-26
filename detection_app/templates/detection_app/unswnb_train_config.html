@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}Тестирование предобученной модели UNSW-NB15{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-robot me-2"></i>
+                        Тестирование предобученной модели UNSW-NB15
+                    </h4>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        <strong>Тестирование предобученной модели:</strong> Использование предобученной ML модели на тестовых данных UNSW-NB15.
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Название анализа</label>
+                            <input type="text" class="form-control" name="analysis_name" 
+                                   value="Тестирование предобученной модели UNSW-NB15" required>
+                        </div>
+                        
+                        <!-- Taille des données -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Размер тестовых данных</label>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <input type="range" class="form-range" id="testSizeSlider" 
+                                           min="10" max="100" step="5" value="100" 
+                                           oninput="updateTestSize()">
+                                    <div class="d-flex justify-content-between">
+                                        <small>10% (1,647)</small>
+                                        <small id="currentTestSize">100% (16,467)</small>
+                                        <small>100% (16,467)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="test_size_count" name="test_size_count" value="16467">
+                                        <span class="input-group-text">записей</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Sélection du modèle pré-entraîné -->
+                        <div class="mb-3">
+                            <label class="form-label">Предобученная модель</label>
+                            <select class="form-select" name="model_selection" id="model_selection">
+                                <option value="stacking" selected>Stacking (GBC+ET) - Точность: 95.2%</option>
+                                <option value="gradient_boosting">Gradient Boosting - Точность: 93.8%</option>
+                                <option value="random_forest">Random Forest - Точность: 92.5%</option>
+                                <option value="extra_trees">Extra Trees - Точность: 91.3%</option>
+                            </select>
+                            <small class="text-muted">
+                                <i class="bi bi-lightbulb me-1"></i>
+                                Stacking модель показала наилучшую точность на тестовых данных UNSW-NB15
+                            </small>
+                        </div>
+                        
+                        <!-- Опции анализа -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Опции анализа</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="generate_report" name="generate_report" checked>
+                                            <label class="form-check-label" for="generate_report">
+                                                Сгенерировать детальный отчет
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="include_matrices" name="include_matrices" checked>
+                                            <label class="form-check-label" for="include_matrices">
+                                                Включить матрицы ошибок
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="include_histograms" name="include_histograms" checked>
+                                            <label class="form-check-label" for="include_histograms">
+                                                Включить гистограммы
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="save_results" name="save_results" checked>
+                                            <label class="form-check-label" for="save_results">
+                                                Сохранить результаты
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Boutons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить тестирование
+                            </button>
+                            
+                            <a href="{% url 'detection_app:select_method' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const totalTestRecords = 16467;
+
+function updateTestSize() {
+    const slider = document.getElementById('testSizeSlider');
+    const input = document.getElementById('test_size_count');
+    const currentSizeSpan = document.getElementById('currentTestSize');
+    
+    const percent = parseInt(slider.value);
+    const recordCount = Math.round(totalTestRecords * percent / 100);
+    
+    if (input) input.value = recordCount;
+    currentSizeSpan.textContent = `${percent}% (${recordCount.toLocaleString()})`;
+}
+
+function updateTestSizeFromInput() {
+    const input = document.getElementById('test_size_count');
+    const slider = document.getElementById('testSizeSlider');
+    const currentSizeSpan = document.getElementById('currentTestSize');
+    
+    if (!input) return;
+    
+    let recordCount = parseInt(input.value);
+    if (recordCount < 1000) recordCount = 1000;
+    if (recordCount > totalTestRecords) recordCount = totalTestRecords;
+    
+    const percent = Math.round((recordCount / totalTestRecords) * 100);
+    if (slider) slider.value = percent;
+    currentSizeSpan.textContent = `${percent}% (${recordCount.toLocaleString()})`;
+    input.value = recordCount;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const input = document.getElementById('test_size_count');
+    if (input) {
+        input.addEventListener('input', updateTestSizeFromInput);
+        updateTestSizeFromInput();
+    }
+});
+</script>
+
+<style>
+.form-range::-webkit-slider-thumb {
+    background: #198754;
+}
+.form-range::-moz-range-thumb {
+    background: #198754;
+}
+</style>
+{% endblock %}

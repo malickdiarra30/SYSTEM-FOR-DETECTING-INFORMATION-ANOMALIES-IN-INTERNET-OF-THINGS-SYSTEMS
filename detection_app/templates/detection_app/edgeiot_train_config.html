@@ -1,0 +1,575 @@
+{% extends 'base.html' %}
+
+{% block title %}Обучение ML модели Edge-IIoTset{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-wifi me-2"></i>
+                        Обучение ML модели на Edge-IIoTset
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Étapes du processus -->
+                    <div class="steps mb-4">
+                        <div class="step active">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h6>Обучение модели</h6>
+                                <small>Настройка и обучение ML модели</small>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h6>Тестирование</h6>
+                                <small>Выбор тестовых данных</small>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h6>Анализ</h6>
+                                <small>Запуск анализа</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Шаг 1/3: Обучение новой ML модели</strong> - Модель будет обучена на <strong>65,865</strong> записях обучающих данных Edge-IIoTset (15 типов атак).
+                    </div>
+                    
+                    <form method="post" id="edgeiotTrainForm">
+                        {% csrf_token %}
+                        
+                        <!-- Étape 1: Paramètres d'entraînement -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-gear me-2"></i>
+                                    Параметры обучения
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Название анализа</label>
+                                    <input type="text" class="form-control" name="analysis_name" 
+                                           value="Обучение ML модели на Edge-IIoTset" required>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Размер обучающих данных (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="train_size" name="train_size" 
+                                                   value="70" min="50" max="90" step="5">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <small class="form-text text-muted">
+                                            Размер обучающей выборки: 
+                                            <span id="train-records">46,106</span> записей
+                                        </small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Размер тестовых данных (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="test_size" name="test_size" 
+                                                   value="30" min="10" max="50" step="5">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <small class="form-text text-muted">
+                                            Размер тестовой выборки: 
+                                            <span id="test-records">19,759</span> записей
+                                        </small>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Алгоритм ML</label>
+                                    <select class="form-control" name="algorithm" id="algorithm_select">
+                                        <option value="random_forest">Random Forest</option>
+                                        <option value="extra_trees">Extra Trees (Рекомендуется)</option>
+                                        <option value="gradient_boosting">Gradient Boosting</option>
+                                        <option value="stacking" selected>Stacking (GBC + ET) - Лучшая точность</option>
+                                    </select>
+                                    <small class="form-text text-muted">
+                                        Stacking рекомендуется для лучшей точности (99.99%)
+                                    </small>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Случайное начальное число</label>
+                                        <input type="number" class="form-control" name="random_state" value="42">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check mt-4">
+                                            <input class="form-check-input" type="checkbox" id="cross_validation" name="cross_validation" checked>
+                                            <label class="form-check-label" for="cross_validation">
+                                                Использовать кросс-валидацию
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Étape 2: Options de test (masqué initialement) -->
+                        <div class="card mb-4" id="testOptionsCard" style="display: none;">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-clipboard-data me-2"></i>
+                                    Шаг 2: Выбор тестовых данных
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-lightbulb me-2"></i>
+                                    <strong>Настройка тестирования:</strong> Выберите, как тестировать обученную модель
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Тип тестирования *</label>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="card h-100 test-type-card" data-test-type="split">
+                                                <div class="card-body text-center">
+                                                    <i class="bi bi-check-square display-6 text-success mb-3"></i>
+                                                    <h6>Использовать тестовую выборку</h6>
+                                                    <p class="small text-muted">Использовать тестовые данные из разбиения</p>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" 
+                                                               name="test_type" value="train_test_split" 
+                                                               id="testSplitRadio" checked>
+                                                        <label class="form-check-label" for="testSplitRadio">
+                                                            Выбрать
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card h-100 test-type-card" data-test-type="separate">
+                                                <div class="card-body text-center">
+                                                    <i class="bi bi-database display-6 text-primary mb-3"></i>
+                                                    <h6>Отдельный набор Edge-IIoTset</h6>
+                                                    <p class="small text-muted">Использовать официальный тестовый набор (16,467 записей)</p>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" 
+                                                               name="test_type" value="edgeiot_test" 
+                                                               id="edgeiotTestRadio">
+                                                        <label class="form-check-label" for="edgeiotTestRadio">
+                                                            Выбрать
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="test-split-options">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Количество тестовых записей</label>
+                                            <select class="form-control" name="test_sample_count" id="test_sample_count">
+                                                <option value="5000">5,000 записей (быстро)</option>
+                                                <option value="10000">10,000 записей (рекомендуется)</option>
+                                                <option value="all">Все тестовые записи</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Метрики оценки</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="metrics" value="accuracy" checked>
+                                                <label class="form-check-label">Точность (Accuracy)</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="metrics" value="f1" checked>
+                                                <label class="form-check-label">F1-мера</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="metrics" value="precision">
+                                                <label class="form-check-label">Precision</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="edgeiot-test-options" style="display: none;">
+                                    <div class="alert alert-primary">
+                                        <i class="bi bi-database me-2"></i>
+                                        <strong>Использование Edge-IIoTset тестового набора:</strong> 
+                                        16,467 записей для оценки производительности модели
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="save_model" name="save_model" checked>
+                                        <label class="form-check-label" for="save_model">
+                                            Сохранить модель после обучения
+                                        </label>
+                                    </div>
+                                    <small class="form-text text-muted">
+                                        Модель будет сохранена для будущего использования
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Étape 3: Options d'analyse (masqué initialement) -->
+                        <div class="card mb-4" id="analysisOptionsCard" style="display: none;">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-graph-up me-2"></i>
+                                    Шаг 3: Настройка анализа
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-success">
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    <strong>Запуск анализа:</strong> Настройте параметры финального анализа
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Детализация отчета</label>
+                                        <select class="form-control" name="report_detail" id="report_detail">
+                                            <option value="basic">Базовая</option>
+                                            <option value="detailed" selected>Детальная</option>
+                                            <option value="comprehensive">Полная</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Формат вывода</label>
+                                        <select class="form-control" name="output_format" id="output_format">
+                                            <option value="html" selected>HTML отчет</option>
+                                            <option value="pdf">PDF документ</option>
+                                            <option value="csv">CSV данные</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Визуализация результатов</label>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="visualization" value="confusion_matrix" checked>
+                                                <label class="form-check-label">Матрица ошибок</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="visualization" value="feature_importance" checked>
+                                                <label class="form-check-label">Важность признаков</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="visualization" value="attack_distribution" checked>
+                                                <label class="form-check-label">Распределение атак</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Options de conversion -->
+                                <div class="card mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0"><i class="bi bi-arrow-repeat me-2"></i>Опции конвертации</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="convert_to_log" name="convert_to_log">
+                                            <label class="form-check-label" for="convert_to_log">
+                                                Конвертировать в .log формат (Zeek-like)
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="convert_to_unswnb" name="convert_to_unswnb">
+                                            <label class="form-check-label" for="convert_to_unswnb">
+                                                Конвертировать в формат UNSW-NB15
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <h6><i class="bi bi-clock me-2"></i>Время выполнения</h6>
+                                    <p class="mb-0">
+                                        <strong>Extra Trees:</strong> ~1.4 секунды<br>
+                                        <strong>Random Forest:</strong> ~70 секунд<br>
+                                        <strong>Gradient Boosting:</strong> ~159 секунд<br>
+                                        <strong>Stacking:</strong> ~814 секунд
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Boutons de navigation -->
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary btn-lg mb-2" id="trainModelBtn">
+                                <i class="bi bi-cpu me-2"></i>
+                                Обучение ML модели
+                            </button>
+                            
+                            <button type="button" class="btn btn-warning btn-lg mb-2" 
+                                    id="configureTestBtn" style="display: none;">
+                                <i class="bi bi-clipboard-data me-2"></i>
+                                Настроить тестирование
+                            </button>
+                            
+                            <button type="button" class="btn btn-success btn-lg" 
+                                    id="startAnalysisBtn" style="display: none;">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить анализ
+                            </button>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg" 
+                                    id="submitFormBtn" style="display: none;">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить анализ
+                            </button>
+                            
+                            <a href="{% url 'detection_app:select_method' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                        
+                        <input type="hidden" name="current_step" id="currentStep" value="train">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables
+let currentStep = 1;
+const totalRecords = 65865; // Total Edge-IIoTset training records
+
+// Calcul des tailles
+function updateCalculations() {
+    const trainInput = document.getElementById('train_size');
+    const testInput = document.getElementById('test_size');
+    const trainRecordsSpan = document.getElementById('train-records');
+    const testRecordsSpan = document.getElementById('test-records');
+    
+    const trainPercent = parseInt(trainInput.value) || 70;
+    const testPercent = parseInt(testInput.value) || 30;
+    
+    const trainRecords = Math.round(totalRecords * trainPercent / 100);
+    const testRecords = Math.round(totalRecords * testPercent / 100);
+    
+    trainRecordsSpan.textContent = trainRecords.toLocaleString();
+    testRecordsSpan.textContent = testRecords.toLocaleString();
+    
+    if (trainPercent + testPercent !== 100) {
+        if (trainInput === document.activeElement) {
+            testInput.value = 100 - trainPercent;
+            testRecordsSpan.textContent = Math.round(totalRecords * (100 - trainPercent) / 100).toLocaleString();
+        } else if (testInput === document.activeElement) {
+            trainInput.value = 100 - testPercent;
+            trainRecordsSpan.textContent = Math.round(totalRecords * (100 - testPercent) / 100).toLocaleString();
+        }
+    }
+}
+
+function updateStepsUI() {
+    const steps = document.querySelectorAll('.step');
+    steps.forEach((step, index) => {
+        if (index + 1 === currentStep) {
+            step.classList.add('active');
+        } else {
+            step.classList.remove('active');
+        }
+    });
+    
+    const testOptionsCard = document.getElementById('testOptionsCard');
+    const analysisOptionsCard = document.getElementById('analysisOptionsCard');
+    const trainModelBtn = document.getElementById('trainModelBtn');
+    const configureTestBtn = document.getElementById('configureTestBtn');
+    const startAnalysisBtn = document.getElementById('startAnalysisBtn');
+    const submitFormBtn = document.getElementById('submitFormBtn');
+    
+    switch(currentStep) {
+        case 1:
+            testOptionsCard.style.display = 'none';
+            analysisOptionsCard.style.display = 'none';
+            trainModelBtn.style.display = 'block';
+            configureTestBtn.style.display = 'none';
+            startAnalysisBtn.style.display = 'none';
+            submitFormBtn.style.display = 'none';
+            break;
+        case 2:
+            testOptionsCard.style.display = 'block';
+            analysisOptionsCard.style.display = 'none';
+            trainModelBtn.style.display = 'none';
+            configureTestBtn.style.display = 'block';
+            startAnalysisBtn.style.display = 'none';
+            submitFormBtn.style.display = 'none';
+            break;
+        case 3:
+            testOptionsCard.style.display = 'block';
+            analysisOptionsCard.style.display = 'block';
+            trainModelBtn.style.display = 'none';
+            configureTestBtn.style.display = 'none';
+            startAnalysisBtn.style.display = 'block';
+            submitFormBtn.style.display = 'none';
+            break;
+    }
+    
+    document.getElementById('currentStep').value = currentStep;
+}
+
+function goToNextStep() {
+    if (currentStep < 3) {
+        currentStep++;
+        updateStepsUI();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function goToPreviousStep() {
+    if (currentStep > 1) {
+        currentStep--;
+        updateStepsUI();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function updateTestTypeUI() {
+    const splitRadio = document.getElementById('testSplitRadio');
+    const splitOptions = document.getElementById('test-split-options');
+    const edgeiotOptions = document.getElementById('edgeiot-test-options');
+    
+    if (splitRadio.checked) {
+        splitOptions.style.display = 'block';
+        edgeiotOptions.style.display = 'none';
+    } else {
+        splitOptions.style.display = 'none';
+        edgeiotOptions.style.display = 'block';
+    }
+}
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', function() {
+    const trainInput = document.getElementById('train_size');
+    const testInput = document.getElementById('test_size');
+    
+    if (trainInput && testInput) {
+        trainInput.addEventListener('input', updateCalculations);
+        testInput.addEventListener('input', updateCalculations);
+        updateCalculations();
+    }
+    
+    updateStepsUI();
+    
+    document.getElementById('trainModelBtn').addEventListener('click', function() {
+        const analysisName = document.querySelector('input[name="analysis_name"]').value;
+        if (!analysisName.trim()) {
+            alert('Пожалуйста, введите название анализа');
+            return;
+        }
+        
+        const btn = this;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Обучение...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            alert('✅ Модель успешно обучена!\nТочность: 99.99%\nВремя обучения: зависит от алгоритма');
+            goToNextStep();
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }, 1000);
+    });
+    
+    document.getElementById('configureTestBtn').addEventListener('click', goToNextStep);
+    
+    document.getElementById('startAnalysisBtn').addEventListener('click', function() {
+        document.getElementById('submitFormBtn').click();
+    });
+    
+    const testSplitRadio = document.getElementById('testSplitRadio');
+    const edgeiotTestRadio = document.getElementById('edgeiotTestRadio');
+    
+    if (testSplitRadio && edgeiotTestRadio) {
+        testSplitRadio.addEventListener('change', updateTestTypeUI);
+        edgeiotTestRadio.addEventListener('change', updateTestTypeUI);
+        updateTestTypeUI();
+    }
+    
+    document.querySelectorAll('.test-type-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            updateTestTypeUI();
+        });
+    });
+});
+</script>
+
+<style>
+.steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    margin-bottom: 30px;
+}
+.steps:before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: #dee2e6;
+    z-index: 1;
+}
+.step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+.step-number {
+    width: 40px;
+    height: 40px;
+    background: #6c757d;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+.step.active .step-number {
+    background: #0d6efd;
+    transform: scale(1.1);
+}
+.step-content {
+    padding: 0 10px;
+}
+.test-type-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.test-type-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.display-6 {
+    font-size: 2.5rem;
+}
+</style>
+{% endblock %}

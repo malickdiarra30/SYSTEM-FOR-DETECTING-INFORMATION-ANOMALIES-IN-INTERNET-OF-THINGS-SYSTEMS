@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Панель управления - IDS System{% endblock %}
+{% block page_title %}Панель управления{% endblock %}
+{% block icon %}bi-speedometer2{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- ============================================================ -->
+    <!-- БЫСТРЫЙ ЗАПУСК АНАЛИЗА -->
+    <!-- ============================================================ -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-lightning-charge me-2"></i>
+                        Быстрый запуск анализа
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="card h-100 border-primary hover-card">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-cpu display-4 text-primary mb-3"></i>
+                                    <h5 class="card-title">ML Классификация</h5>
+                                    <p class="card-text text-muted small">
+                                        Машинное обучение для обнаружения аномалий<br>
+                                        <strong>Данные:</strong> UNSW-NB15, Edge-IIoTset, Сеть, Custom
+                                    </p>
+                                    <a href="{% url 'detection_app:analysis_selection' %}"
+                                       class="btn btn-primary mt-2">
+                                        <i class="bi bi-play-fill me-1"></i>Начать
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card h-100 border-success hover-card">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-shield-check display-4 text-success mb-3"></i>
+                                    <h5 class="card-title">Zeek IDS</h5>
+                                    <p class="card-text text-muted small">
+                                        Анализ сетевого трафика в реальном времени<br>
+                                        <strong>Данные:</strong> Сеть, PCAP, Логи, UNSW-NB15, Edge-IIoTset
+                                    </p>
+                                    <a href="{% url 'detection_app:analysis_selection' %}"
+                                       class="btn btn-success mt-2">
+                                        <i class="bi bi-play-fill me-1"></i>Начать
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card h-100 border-warning hover-card">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person-badge display-4 text-warning mb-3"></i>
+                                    <h5 class="card-title">Expert Detection</h5>
+                                    <p class="card-text text-muted small">
+                                        Обнаружение атак на основе экспертных правил<br>
+                                        <strong>Данные:</strong> UNSW-NB15, Edge-IIoTset, Сеть, Custom
+                                    </p>
+                                    <a href="{% url 'detection_app:analysis_selection' %}"
+                                       class="btn btn-warning mt-2">
+                                        <i class="bi bi-play-fill me-1"></i>Начать
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card h-100 border-info hover-card">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-diagram-3 display-4 text-info mb-3"></i>
+                                    <h5 class="card-title">Объединение ML + Zeek + Expert с пороговым T</h5>
+                                    <p class="card-text text-muted small">
+                                        Комплексирование результатов трёх методов<br>
+                                        <strong>Данные:</strong> Edge-IIoTset, UNSW-NB15, Custom
+                                    </p>
+                                    <a href="{% url 'detection_app:fusion_home' %}"
+                                       class="btn btn-info mt-2">
+                                        <i class="bi bi-play-fill me-1"></i>Начать
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 text-center">
+                        <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-list-ol me-1"></i>Полный рабочий процесс
+                        </a>
+                        <a href="{% url 'detection_app:fusion_home' %}" class="btn btn-outline-info btn-sm ms-2">
+    <i class="bi bi-diagram-3 me-1"></i>Объединение ML + Zeek + Expert с пороговым T
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- СТАТИСТИКА ПРОШЛЫХ ЭКСПЕРИМЕНТОВ (СКРЫТА ПО УМОЛЧАНИЮ) -->
+    <!-- ============================================================ -->
+    <div class="mb-4">
+        <button class="btn btn-outline-secondary btn-sm" type="button"
+                data-bs-toggle="collapse" data-bs-target="#pastStats"
+                aria-expanded="false" aria-controls="pastStats">
+            <i class="bi bi-bar-chart me-1"></i>
+            Показать статистику прошлых экспериментов
+        </button>
+
+        <div class="collapse mt-3" id="pastStats">
+            <!-- Виджет объединения -->
+            {% if last_session and attack_stats %}
+                {% include 'detection_app/widgets/aggregation_widget.html' with attack_stats=attack_stats last_session=last_session %}
+            {% else %}
+                <div class="alert alert-warning mb-4">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Нет завершённых анализов.</strong>
+                    Запустите анализ, чтобы увидеть результаты объединения.
+                    <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-sm btn-primary ms-2">
+                        <i class="bi bi-plus-circle"></i> Новый анализ
+                    </a>
+                </div>
+            {% endif %}
+
+            <!-- 4 статистические карты -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title mb-1">Всего анализов</h6>
+                                    <h2 class="mb-0">{{ total_analyses|default:"0" }}</h2>
+                                </div>
+                                <i class="bi bi-bar-chart fs-1 opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title mb-1">Завершено</h6>
+                                    <h2 class="mb-0">{{ completed_analyses|default:"0" }}</h2>
+                                </div>
+                                <i class="bi bi-check-circle fs-1 opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-warning text-dark">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title mb-1">В процессе</h6>
+                                    <h2 class="mb-0">{{ running_count|default:"0" }}</h2>
+                                </div>
+                                <i class="bi bi-gear fs-1 opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title mb-1">Доступно методов</h6>
+                                    <h2 class="mb-0">3</h2>
+                                    <small>ML / Zeek / Expert</small>
+                                </div>
+                                <i class="bi bi-gear fs-1 opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ПОСЛЕДНИЕ АКТИВНОСТИ -->
+    <!-- ============================================================ -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Последние анализы</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_sessions %}
+                    <div class="list-group">
+                        {% for session in recent_sessions %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ session.analysis_name }}</h6>
+                                <small class="text-muted">{{ session.created_at|date:"H:i" }}</small>
+                            </div>
+                            <p class="mb-1">
+                                <span class="badge bg-primary">{{ session.get_method_display }}</span>
+                                <span class="badge bg-info">{{ session.get_data_source_display }}</span>
+                                {% if 'edgeiot' in session.data_source %}
+                                <span class="badge bg-info">IoT</span>
+                                {% endif %}
+                                <span class="badge bg-{% if session.status == 'completed' %}success{% elif session.status == 'running' %}warning{% elif session.status == 'error' %}danger{% else %}secondary{% endif %}">
+                                    {{ session.get_status_display }}
+                                </span>
+                            </p>
+                            <small class="text-muted">
+                                {% if session.status == 'completed' and session.results %}
+                                    Точность: {{ session.results.accuracy|default:"Н/Д" }}%
+                                {% elif session.status == 'running' %}
+                                    Прогресс: {{ session.progress|floatformat:0 }}%
+                                {% endif %}
+                            </small>
+                            <div class="mt-2">
+                                {% if session.status == 'completed' %}
+                                    {% if session.is_fusion %}
+                                    <a href="{% url 'detection_app:fusion_results' session.id %}"
+                                       class="btn btn-sm btn-primary">
+                                        <i class="bi bi-diagram-3"></i> Результаты объединения
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'detection_app:aggregation_results' session.id %}"
+                                       class="btn btn-sm btn-primary">
+                                        <i class="bi bi-diagram-3"></i> Объединение
+                                    </a>
+                                    <a href="{% url 'detection_app:analysis_results' session.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Результаты
+                                    </a>
+                                    {% endif %}
+                                {% else %}
+                                <a href="{% url 'detection_app:analysis_progress' session.id %}"
+                                   class="btn btn-sm btn-outline-warning">
+                                    <i class="bi bi-clock-history"></i> Прогресс
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox display-4 text-muted"></i>
+                        <p class="mt-3">Нет выполненных анализов</p>
+                        <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-primary">
+                            <i class="bi bi-play-circle me-2"></i>Запустить первый анализ
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <div class="text-center mt-3">
+                        <a href="{% url 'detection_app:analysis_history' %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-right me-1"></i>Вся история
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Быстрые действия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-play-circle me-2"></i>Запустить анализ
+                        </a>
+                        <a href="{% url 'detection_app:fusion_pretrained_config' %}" class="btn btn-outline-info text-start">
+                            <i class="bi bi-diagram-3 me-2"></i>Объединение ML+Zeek+Expert
+                        </a>
+                        <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-outline-success text-start">
+                            <i class="bi bi-database me-2"></i>Загрузить данные
+                        </a>
+                        <a href="{% url 'detection_app:analysis_history' %}" class="btn btn-outline-info text-start">
+                            <i class="bi bi-clock-history me-2"></i>История анализов
+                        </a>
+                        <a href="{% url 'detection_app:model_management' %}" class="btn btn-outline-secondary text-start">
+                            <i class="bi bi-diagram-3 me-2"></i>Модели ML
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- СТАТИСТИКА СИСТЕМЫ -->
+    <!-- ============================================================ -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Статистика системы</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <h6>Статус сервисов</h6>
+                            <div class="mb-3">
+                                <span class="badge bg-success">Веб-сервер</span>
+                                <span class="badge bg-success">База данных</span>
+                                <span class="badge bg-success">ML сервисы</span>
+                                <span class="badge bg-success">Zeek IDS</span>
+                                <span class="badge bg-info">Edge-IIoTset</span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6>Поддерживаемые наборы данных</h6>
+                            <div class="row text-center">
+                                <div class="col-3">
+                                    <i class="bi bi-database display-6 text-primary"></i>
+                                    <h6 class="mt-2">UNSW-NB15</h6>
+                                    <p class="text-muted small">10 классов</p>
+                                </div>
+                                <div class="col-3">
+                                    <i class="bi bi-wifi display-6 text-info"></i>
+                                    <h6 class="mt-2">Edge-IIoTset</h6>
+                                    <p class="text-muted small">15 классов</p>
+                                </div>
+                                <div class="col-3">
+                                    <i class="bi bi-hdd-network display-6 text-success"></i>
+                                    <h6 class="mt-2">Сеть</h6>
+                                    <p class="text-muted small">Реал-время</p>
+                                </div>
+                                <div class="col-3">
+                                    <i class="bi bi-upload display-6 text-warning"></i>
+                                    <h6 class="mt-2">Custom</h6>
+                                    <p class="text-muted small">CSV/JSON</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <h6>Следующие шаги</h6>
+                            <ul class="list-unstyled small">
+                                <li><i class="bi bi-check text-success me-2"></i>Выбрать метод</li>
+                                <li><i class="bi bi-check text-success me-2"></i>Выбрать данные</li>
+                                <li><i class="bi bi-arrow-right text-primary me-2"></i>Настроить параметры</li>
+                                <li><i class="bi bi-arrow-right text-primary me-2"></i>Запустить анализ</li>
+                                <li><i class="bi bi-arrow-right text-primary me-2"></i>Объединение результатов</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hover-card {
+    transition: transform 0.3s;
+    cursor: pointer;
+}
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.stat-card {
+    border: none;
+    border-radius: 10px;
+}
+.list-group-item {
+    border-left: none;
+    border-right: none;
+    transition: background-color 0.2s;
+}
+.list-group-item:hover {
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

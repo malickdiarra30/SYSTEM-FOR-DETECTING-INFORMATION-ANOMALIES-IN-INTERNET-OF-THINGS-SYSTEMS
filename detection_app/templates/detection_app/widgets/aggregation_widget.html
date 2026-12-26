@@ -1,0 +1,284 @@
+<!-- detection_app/templates/detection_app/widgets/aggregation_widget.html -->
+{% load static %}
+
+<div class="card aggregation-widget mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-diagram-3 me-2"></i>
+            Объединение результатов
+            <span class="badge bg-light text-dark float-end">
+                <i class="bi bi-arrow-repeat"></i> Динамическое
+            </span>
+        </h5>
+    </div>
+    <div class="card-body">
+        
+        <!-- Управление -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label for="aggregation_metric" class="form-label fw-bold">
+                    <i class="bi bi-sliders2 me-1"></i> Метрика
+                </label>
+                <select id="aggregation_metric" class="form-select form-select-sm" onchange="updateAggregation()">
+                    <option value="f1_score" selected>F1-score (Рекомендуется)</option>
+                    <option value="recall">Recall (Полнота)</option>
+                    <option value="precision">Precision (Точность)</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label for="aggregation_threshold" class="form-label fw-bold">
+                    <i class="bi bi-sliders me-1"></i> Порог
+                    <span id="threshold_value_display" class="badge bg-info ms-2">0.30</span>
+                </label>
+                <input type="range" id="aggregation_threshold" class="form-range" 
+                       min="0" max="1" step="0.05" value="0.3"
+                       oninput="updateThresholdDisplay(this.value); updateAggregation();">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span>0.0 (Много атак)</span>
+                    <span>1.0 (Мало атак)</span>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button class="btn btn-outline-secondary btn-sm w-100" onclick="resetAggregation()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Сбросить
+                </button>
+                {% if last_session %}
+                <a href="{% url 'detection_app:aggregation_results' last_session.id %}" 
+                   class="btn btn-primary btn-sm w-100 ms-2">
+                    <i class="bi bi-arrow-right"></i> Подробнее
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Быстрая статистика -->
+        <div class="row mb-3" id="aggregation_stats">
+            <div class="col-md-3">
+                <div class="card bg-success text-white stat-card">
+                    <div class="card-body text-center py-2">
+                        <h5 class="mb-0" id="agg_tp">0</h5>
+                        <small>TP (Обнаружены)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white stat-card">
+                    <div class="card-body text-center py-2">
+                        <h5 class="mb-0" id="agg_fp">0</h5>
+                        <small>FP (Ошибка 1 рода)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-dark stat-card">
+                    <div class="card-body text-center py-2">
+                        <h5 class="mb-0" id="agg_fn">0</h5>
+                        <small>FN (Ошибка 2 рода)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white stat-card">
+                    <div class="card-body text-center py-2">
+                        <h5 class="mb-0" id="agg_tn">0</h5>
+                        <small>TN (Верно отвергнуты)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Сводка -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="alert alert-secondary mb-0">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <strong>Точность:</strong>
+                            <span id="agg_accuracy">0.0%</span>
+                        </div>
+                        <div>
+                            <i class="bi bi-people-fill text-primary"></i>
+                            <strong>Всего:</strong>
+                            <span id="agg_total">0</span>
+                        </div>
+                        <div>
+                            <i class="bi bi-funnel-fill text-info"></i>
+                            <strong>Порог:</strong>
+                            <span id="agg_seuil_display">0.30</span>
+                        </div>
+                        <div>
+                            <i class="bi bi-graph-up-arrow text-warning"></i>
+                            <strong>Метрика:</strong>
+                            <span id="agg_metric_display">F1-score</span>
+                        </div>
+                        {% if last_session %}
+                        <div>
+                            <a href="{% url 'detection_app:aggregation_results' last_session.id %}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-arrow-right"></i> Подробные результаты
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// ДАННЫЕ ДЛЯ ОБЪЕДИНЕНИЯ - Передаются из Django
+// ============================================================
+const AGGREGATION_DATA = {
+    'attack_stats': [
+        {% for stat in attack_stats %}
+        {
+            'attack_type': '{{ stat.attack_type }}',
+            'true_count': {{ stat.true_count }},
+            'ml_count': {{ stat.ml_count }},
+            'zeek_count': {{ stat.zeek_count }},
+            'expert_count': {{ stat.expert_count }},
+            // CORRECTION: Utilisation de stat.accuracy pour toutes les métriques
+            'accuracy': {{ stat.accuracy|default:100 }},
+        },
+        {% empty %}
+        // Données d'exemple
+        {'attack_type': 'Normal', 'true_count': 2537, 'ml_count': 2537, 'zeek_count': 2537, 'expert_count': 2537, 'accuracy': 100},
+        {'attack_type': 'Backdoor', 'true_count': 1064, 'ml_count': 1033, 'zeek_count': 1064, 'expert_count': 1064, 'accuracy': 97},
+        {'attack_type': 'DDoS_HTTP', 'true_count': 1102, 'ml_count': 956, 'zeek_count': 500, 'expert_count': 370, 'accuracy': 87},
+        {% endfor %}
+    ]
+};
+
+// ============================================================
+// ФУНКЦИИ ОБЪЕДИНЕНИЯ
+// ============================================================
+
+function getConfidenceValues(stat, metric) {
+    // Utiliser accuracy comme base pour toutes les métriques
+    const base = stat.accuracy || 100;
+    const base_val = base / 100;
+    
+    // ML est la référence (accuracy)
+    const ml_val = base_val;
+    
+    // Zeek est moins performant (85% de ML)
+    const zeek_val = base_val * 0.85;
+    
+    // Expert est moins performant (80% de ML)
+    const expert_val = base_val * 0.80;
+    
+    // Plafonner à 1.0
+    return {
+        ml: Math.min(ml_val, 1.0),
+        zeek: Math.min(zeek_val, 1.0),
+        expert: Math.min(expert_val, 1.0)
+    };
+}
+
+function applyThreshold(threshold, metric) {
+    const stats = AGGREGATION_DATA.attack_stats;
+    let TP = 0, FP = 0, FN = 0, TN = 0;
+    let total = 0;
+    
+    for (const stat of stats) {
+        const conf = getConfidenceValues(stat, metric);
+        const true_count = stat.true_count || 0;
+        const is_attack = stat.attack_type !== 'Normal';
+        
+        const ml_weight = conf.ml >= threshold ? conf.ml : 0;
+        const zeek_weight = conf.zeek >= threshold ? conf.zeek : 0;
+        const expert_weight = conf.expert >= threshold ? conf.expert : 0;
+        const total_weight = ml_weight + zeek_weight + expert_weight;
+        const effective_threshold = threshold * 3;
+        
+        const is_detected = total_weight >= effective_threshold;
+        
+        if (is_attack) {
+            if (is_detected) {
+                TP += true_count;
+            } else {
+                FN += true_count;
+            }
+        } else {
+            if (is_detected) {
+                FP += true_count;
+            } else {
+                TN += true_count;
+            }
+        }
+        total += true_count;
+    }
+    
+    const correct = TP + TN;
+    const accuracy = total > 0 ? (correct / total * 100) : 0;
+    
+    return { TP, FP, FN, TN, total, correct, accuracy };
+}
+
+function updateAggregation() {
+    const metric = document.getElementById('aggregation_metric').value;
+    const threshold = parseFloat(document.getElementById('aggregation_threshold').value);
+    
+    const results = applyThreshold(threshold, metric);
+    
+    document.getElementById('agg_tp').textContent = results.TP;
+    document.getElementById('agg_fp').textContent = results.FP;
+    document.getElementById('agg_fn').textContent = results.FN;
+    document.getElementById('agg_tn').textContent = results.TN;
+    document.getElementById('agg_total').textContent = results.total;
+    document.getElementById('agg_accuracy').textContent = results.accuracy.toFixed(1) + '%';
+    document.getElementById('agg_seuil_display').textContent = threshold.toFixed(2);
+    
+    const metricNames = {
+        'f1_score': 'F1-score',
+        'recall': 'Recall',
+        'precision': 'Precision'
+    };
+    document.getElementById('agg_metric_display').textContent = metricNames[metric] || metric;
+}
+
+function updateThresholdDisplay(value) {
+    document.getElementById('threshold_value_display').textContent = parseFloat(value).toFixed(2);
+}
+
+function resetAggregation() {
+    document.getElementById('aggregation_metric').value = 'f1_score';
+    document.getElementById('aggregation_threshold').value = 0.3;
+    updateThresholdDisplay(0.3);
+    updateAggregation();
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    updateAggregation();
+});
+</script>
+
+<style>
+.aggregation-widget .stat-card {
+    transition: transform 0.2s ease;
+}
+.aggregation-widget .stat-card:hover {
+    transform: scale(1.02);
+}
+.aggregation-widget .form-range {
+    height: 6px;
+}
+.aggregation-widget .form-range::-webkit-slider-thumb {
+    background: #0d6efd;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.aggregation-widget .form-range::-moz-range-thumb {
+    background: #0d6efd;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+</style>

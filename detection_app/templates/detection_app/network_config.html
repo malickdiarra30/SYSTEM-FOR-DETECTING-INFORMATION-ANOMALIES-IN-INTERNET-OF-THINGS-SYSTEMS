@@ -1,0 +1,32 @@
+<!-- detection_app/templates/detection_app/network_config.html -->
+{% extends 'base.html' %}
+
+{% block title %}Configuration Réseau - IDS System{% endblock %}
+{% block page_title %}Configuration Capture Réseau{% endblock %}
+{% block icon %}bi-gear{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Configuration Capture Réseau</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle me-2"></i>Fonctionnalité en développement</h6>
+                        <p class="mb-0">La configuration avancée de capture réseau sera disponible prochainement.</p>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Retour à l'acquisition de données
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

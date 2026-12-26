@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Объединение — Наши данные{% endblock %}
+{% block page_title %}Объединение на наших данных{% endblock %}
+{% block icon %}bi-database-check{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="alert alert-success mb-4">
+        <i class="bi bi-check-circle me-2"></i>
+        Используются готовые предобученные прогнозы на тестовой выборке <strong>Edge-IIoTset</strong>.
+        Обучение модели не требуется.
+    </div>
+
+    <form method="post" action="{% url 'detection_app:fusion_pretrained_run' %}">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label">
+                <strong>Пороговое значение T</strong>
+                <span class="text-danger">*</span>
+            </label>
+            <input type="number" name="threshold" value="0.3"
+                   step="0.01" min="0.01" max="1.0"
+                   class="form-control" required>
+            <small class="text-muted">
+                По умолчанию 0.3. Поле обязательно для заполнения.
+                Диапазон: от 0.01 до 1.0.
+            </small>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label"><strong>Метрика доверия</strong></label>
+            <select name="metric" class="form-select">
+                <option value="f1_score" selected>F1-score</option>
+                <option value="precision">Precision</option>
+                <option value="recall">Recall</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-play-fill"></i> Запустить объединение
+        </button>
+        <a href="{% url 'detection_app:fusion_home' %}" class="btn btn-outline-secondary ms-2">
+            <i class="bi bi-arrow-left"></i> Назад к выбору
+        </a>
+    </form>
+</div>
+{% endblock %}

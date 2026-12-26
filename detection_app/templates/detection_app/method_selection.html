@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Выбор метода — Система IDS{% endblock %}
+{% block page_title %}Выбор метода анализа{% endblock %}
+{% block icon %}{{ data_info.icon }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="alert alert-{{ data_info.color }} mb-4">
+        <h4><i class="bi {{ data_info.icon }} me-2"></i>{{ data_info.name }}</h4>
+        <p class="mb-0">{{ data_info.description }}</p>
+    </div>
+
+    <h5 class="mb-3">Выберите метод анализа:</h5>
+    <div class="row g-4">
+        {% for method in method_options %}
+        <div class="col-md-4">
+            <div class="card h-100 method-card border-{{ method.color }}">
+                <div class="card-body text-center">
+                    <i class="bi {{ method.icon }} display-4 text-{{ method.color }} mb-3"></i>
+                    <h5 class="card-title">{{ method.name }}</h5>
+                    <p class="card-text text-muted small">{{ method.description }}</p>
+                    <a href="{% url 'detection_app:configuration_page' data_type method.id %}"
+                       class="btn btn-{{ method.color }} mt-2">
+                        <i class="bi bi-play-fill me-1"></i>Выбрать
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-4">
+        <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Назад к выбору данных
+        </a>
+    </div>
+</div>
+{% endblock %}

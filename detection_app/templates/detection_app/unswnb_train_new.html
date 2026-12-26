@@ -1,0 +1,516 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Обучение ML модели UNSW-NB15{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-database me-2"></i>
+                        {{ page_title|default:"Обучение ML модели на UNSW-NB15" }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Étapes du processus -->
+                    <div class="steps mb-4">
+                        <div class="step {% if current_step == 1 %}active{% elif current_step > 1 %}completed{% endif %}" id="step1Indicator">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h6>Обучение модели</h6>
+                                <small>Настройка и обучение ML модели</small>
+                            </div>
+                        </div>
+                        <div class="step {% if current_step == 2 %}active{% elif current_step > 2 %}completed{% endif %}" id="step2Indicator">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h6>Тестирование</h6>
+                                <small>Выбор тестовых данных</small>
+                            </div>
+                        </div>
+                        <div class="step {% if current_step == 3 %}active{% endif %}" id="step3Indicator">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h6>Анализ</h6>
+                                <small>Запуск анализа</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- ==================== ÉTAPE 1 ==================== -->
+                    <div id="step1Content" {% if current_step != 1 %}style="display: none;"{% endif %}>
+                        <form method="post" action="{% url 'detection_app:unswnb_train_ml_config' %}">
+                            {% csrf_token %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Шаг 1/3: Обучение новой ML модели</strong> - Модель будет обучена на <strong>65,865</strong> записях обучающих данных UNSW-NB15.
+                            </div>
+                            
+                            <div class="card mb-4">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-gear me-2"></i>
+                                        Параметры обучения
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Название анализа</label>
+                                        <input type="text" class="form-control" name="analysis_name" id="analysis_name" 
+                                               value="{{ form.analysis_name.value|default:'Обучение ML модели на UNSW-NB15' }}" required>
+                                        <small class="form-text text-muted">Введите уникальное название для этого анализа</small>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Размер обучающих данных (%)</label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control" id="train_size" name="train_size" 
+                                                       value="{{ form.train_size.value|default:'70' }}" min="50" max="90" step="5">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                            <small class="form-text text-muted">
+                                                Размер обучающей выборки: 
+                                                <span id="train-records">46,106</span> записей
+                                            </small>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Размер тестовых данных (%)</label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control" id="test_size" name="test_size" 
+                                                       value="{{ form.test_size.value|default:'30' }}" min="10" max="50" step="5">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                            <small class="form-text text-muted">
+                                                Размер тестовой выборки: 
+                                                <span id="test-records">19,759</span> записей
+                                            </small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Алгоритм ML</label>
+                                        <select class="form-control" name="algorithm" id="algorithm">
+                                            <option value="stacking" {% if form.algorithm.value == 'stacking' %}selected{% endif %}>Stacking (GBC + ExtraTrees) - Рекомендуется</option>
+                                            <option value="gbc" {% if form.algorithm.value == 'gbc' %}selected{% endif %}>Gradient Boosting Classifier</option>
+                                            <option value="et" {% if form.algorithm.value == 'et' %}selected{% endif %}>Extra Trees Classifier</option>
+                                            <option value="rf" {% if form.algorithm.value == 'rf' %}selected{% endif %}>Random Forest</option>
+                                        </select>
+                                        <small class="form-text text-muted">Stacking рекомендуется для лучшей точности</small>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Случайное начальное число</label>
+                                            <input type="number" class="form-control" name="random_state" value="{{ form.random_state.value|default:'42' }}">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-check mt-4">
+                                                <input class="form-check-input" type="checkbox" id="cross_validation" name="cross_validation" 
+                                                       {% if form.cross_validation.value %}checked{% endif %}>
+                                                <label class="form-check-label" for="cross_validation">
+                                                    Использовать кросс-валидацию
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>Назад
+                                </a>
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-arrow-right me-2"></i>Далее
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- ==================== ÉTAPE 2 ==================== -->
+                    <div id="step2Content" {% if current_step != 2 %}style="display: none;"{% endif %}>
+                        <form method="post" action="{% url 'detection_app:unswnb_train_ml_config' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="step" value="2">
+                            <input type="hidden" name="session_id" value="{{ session_id }}">
+                            
+                            <div class="card mb-4">
+                                <div class="card-header bg-warning text-dark">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-clipboard-data me-2"></i>
+                                        Шаг 2/3: Выбор тестовых данных
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-warning">
+                                        <i class="bi bi-lightbulb me-2"></i>
+                                        <strong>Настройка тестирования:</strong> Выберите, как тестировать обученную модель
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Тип тестирования</label>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <div class="card h-100 test-type-card" data-test-type="split">
+                                                    <div class="card-body text-center">
+                                                        <i class="bi bi-check-square display-6 text-success mb-3"></i>
+                                                        <h6>Использовать тестовую выборку</h6>
+                                                        <p class="small text-muted">Использовать тестовые данные из разбиения</p>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="radio" 
+                                                                   name="test_type" value="train_test_split" 
+                                                                   id="testSplitRadio" checked>
+                                                            <label class="form-check-label" for="testSplitRadio">
+                                                                Выбрать
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card h-100 test-type-card" data-test-type="unswnb">
+                                                    <div class="card-body text-center">
+                                                        <i class="bi bi-database display-6 text-primary mb-3"></i>
+                                                        <h6>Отдельный набор UNSW-NB15</h6>
+                                                        <p class="small text-muted">Использовать официальный тестовый набор (16,467 записей)</p>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="radio" 
+                                                                   name="test_type" value="unswnb_test" 
+                                                                   id="unswnbTestRadio">
+                                                            <label class="form-check-label" for="unswnbTestRadio">
+                                                                Выбрать
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="test-split-options">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Количество тестовых записей</label>
+                                                <select class="form-control" name="test_sample_count">
+                                                    <option value="5000">5,000 записей (быстро)</option>
+                                                    <option value="10000" selected>10,000 записей (рекомендуется)</option>
+                                                    <option value="all">Все тестовые записи (19,759)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Метрики оценки</label>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="metrics_accuracy" checked>
+                                                    <label class="form-check-label">Точность (Accuracy)</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="metrics_f1" checked>
+                                                    <label class="form-check-label">F1-мера</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="unswnb-test-options" style="display: none;">
+                                        <div class="alert alert-primary">
+                                            <i class="bi bi-database me-2"></i>
+                                            <strong>Использование UNSW-NB15 тестового набора:</strong> 
+                                            16,467 записей для оценки производительности модели
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3 mt-3">
+                                        <div class="form-check">
+                                            <input type="checkbox" class="form-check-input" id="save_model" name="save_model" checked>
+                                            <label class="form-check-label" for="save_model">
+                                                Сохранить модель после обучения
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'detection_app:unswnb_train_ml_config' %}?step=1" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>Назад
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="bi bi-arrow-right me-2"></i>Далее
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- ==================== ÉTAPE 3 ==================== -->
+                    <div id="step3Content" {% if current_step != 3 %}style="display: none;"{% endif %}>
+                        <form method="post" action="{% url 'detection_app:unswnb_train_ml_config' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="step" value="3">
+                            <input type="hidden" name="session_id" value="{{ session_id }}">
+                            
+                            <div class="card mb-4">
+                                <div class="card-header bg-success text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-graph-up me-2"></i>
+                                        Шаг 3/3: Настройка анализа
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-success">
+                                        <i class="bi bi-check-circle me-2"></i>
+                                        <strong>Запуск анализа:</strong> Настройте параметры финального анализа
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Детализация отчета</label>
+                                            <select class="form-control" name="report_detail">
+                                                <option value="basic">Базовая</option>
+                                                <option value="detailed" selected>Детальная</option>
+                                                <option value="comprehensive">Полная</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Формат вывода</label>
+                                            <select class="form-control" name="output_format">
+                                                <option value="html" selected>HTML отчет</option>
+                                                <option value="pdf">PDF документ</option>
+                                                <option value="csv">CSV данные</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Визуализация результатов</label>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="visualization" value="confusion_matrix" checked>
+                                                    <label class="form-check-label">Матрица ошибок</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="visualization" value="feature_importance" checked>
+                                                    <label class="form-check-label">Важность признаков</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="visualization" value="attack_distribution" checked>
+                                                    <label class="form-check-label">Распределение атак</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="alert alert-info">
+                                        <h6><i class="bi bi-clock me-2"></i>Время выполнения</h6>
+                                        <p class="mb-0">
+                                            <strong>Обучение модели:</strong> ~5-10 минут<br>
+                                            <strong>Тестирование:</strong> ~2-3 минуты<br>
+                                            <strong>Общее время:</strong> ~7-13 минут
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'detection_app:unswnb_train_ml_config' %}?step=2&session_id={{ session_id }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>Назад
+                                </a>
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-play-fill me-2"></i>Запустить анализ
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables
+const totalRecords = 65865;
+
+// Mettre à jour les calculs train/test (étape 1)
+function updateCalculations() {
+    const trainInput = document.getElementById('train_size');
+    const testInput = document.getElementById('test_size');
+    const trainRecordsSpan = document.getElementById('train-records');
+    const testRecordsSpan = document.getElementById('test-records');
+    
+    if (!trainInput || !testInput) return;
+    
+    let trainPercent = parseInt(trainInput.value) || 70;
+    let testPercent = parseInt(testInput.value) || 30;
+    
+    if (trainPercent + testPercent !== 100) {
+        if (document.activeElement === trainInput) {
+            testPercent = 100 - trainPercent;
+            testInput.value = testPercent;
+        } else if (document.activeElement === testInput) {
+            trainPercent = 100 - testPercent;
+            trainInput.value = trainPercent;
+        }
+    }
+    
+    const trainRecords = Math.round(totalRecords * trainPercent / 100);
+    const testRecords = Math.round(totalRecords * testPercent / 100);
+    
+    trainRecordsSpan.textContent = trainRecords.toLocaleString();
+    testRecordsSpan.textContent = testRecords.toLocaleString();
+}
+
+// Gestion des types de test (étape 2)
+function updateTestTypeUI() {
+    const testSplitRadio = document.getElementById('testSplitRadio');
+    const testSplitOptions = document.getElementById('test-split-options');
+    const unswnbTestOptions = document.getElementById('unswnb-test-options');
+    
+    if (testSplitRadio && testSplitRadio.checked) {
+        if (testSplitOptions) testSplitOptions.style.display = 'block';
+        if (unswnbTestOptions) unswnbTestOptions.style.display = 'none';
+    } else {
+        if (testSplitOptions) testSplitOptions.style.display = 'none';
+        if (unswnbTestOptions) unswnbTestOptions.style.display = 'block';
+    }
+}
+
+// Animation des cartes
+function initTestTypeCards() {
+    document.querySelectorAll('.test-type-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.checked = true;
+                const event = new Event('change');
+                radio.dispatchEvent(event);
+            }
+        });
+    });
+}
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', function() {
+    // Étape 1: Calculs
+    const trainInput = document.getElementById('train_size');
+    const testInput = document.getElementById('test_size');
+    if (trainInput && testInput) {
+        trainInput.addEventListener('input', updateCalculations);
+        testInput.addEventListener('input', updateCalculations);
+        updateCalculations();
+    }
+    
+    // Étape 2: Types de test
+    const testSplitRadio = document.getElementById('testSplitRadio');
+    const unswnbTestRadio = document.getElementById('unswnbTestRadio');
+    if (testSplitRadio && unswnbTestRadio) {
+        testSplitRadio.addEventListener('change', updateTestTypeUI);
+        unswnbTestRadio.addEventListener('change', updateTestTypeUI);
+        updateTestTypeUI();
+        initTestTypeCards();
+    }
+});
+</script>
+
+<style>
+.steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.steps:before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: #dee2e6;
+    z-index: 1;
+}
+
+.step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    background: #6c757d;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.step.active .step-number {
+    background: #0d6efd;
+    transform: scale(1.1);
+    box-shadow: 0 0 10px rgba(13,110,253,0.5);
+}
+
+.step.completed .step-number {
+    background: #198754;
+}
+
+.step-content h6 {
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+}
+
+.step-content small {
+    color: #6c757d;
+    font-size: 0.8rem;
+}
+
+.test-type-card {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.test-type-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+}
+
+.test-type-card:has(input:checked) {
+    border: 2px solid #0d6efd;
+    background: #f8f9ff;
+}
+
+.display-6 {
+    font-size: 2.5rem;
+}
+
+.btn-lg {
+    padding: 12px 30px;
+    font-size: 1.1rem;
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}

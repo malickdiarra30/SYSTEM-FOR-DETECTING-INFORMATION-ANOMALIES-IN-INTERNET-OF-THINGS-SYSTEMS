@@ -1,0 +1,363 @@
+<!-- detection_app/templates/detection_app/data_selection.html -->
+{% extends 'base.html' %}
+
+{% block title %}Выбор источника данных - IDS System{% endblock %}
+{% block page_title %}Выбор источника данных{% endblock %}
+{% block icon %}bi-database{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Workflow Header -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0">
+                    <i class="bi bi-sliders me-2"></i>
+                    Шаг 2: Выбор источника данных
+                </h5>
+                <small class="opacity-75">Выбранный метод: {{ method_display }}</small>
+            </div>
+            <div>
+                <a href="{% url 'detection_app:analysis_selection' %}" 
+                   class="btn btn-sm btn-light me-2"
+                   data-bs-toggle="tooltip" 
+                   title="Изменить метод анализа">
+                    <i class="bi bi-pencil me-1"></i>Изменить метод
+                </a>
+                <span class="badge bg-light text-primary fs-6">Шаг 2/3</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- Indicateur de progression -->
+            <div class="steps">
+                <div class="step completed">
+                    <span class="step-number">1</span>
+                    <span class="step-label">Метод анализа</span>
+                </div>
+                <div class="step-line completed"></div>
+                <div class="step active">
+                    <span class="step-number">2</span>
+                    <span class="step-label">Источник данных</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="step">
+                    <span class="step-number">3</span>
+                    <span class="step-label">Настройка</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sélection des données -->
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="row g-4">
+            {% for option in data_options %}
+            <div class="col-md-6">
+                <div class="card h-100 data-option-card {% if current_data_source == option.id %}selected-data{% endif %}" 
+                     data-source="{{ option.id }}">
+                    <div class="card-header text-white py-3" 
+                         style="background-color: var(--bs-{{ option.color }})">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-{{ option.icon }} fs-3 me-3"></i>
+                            <div>
+                                <h5 class="mb-0">{{ option.name }}</h5>
+                                <small>{{ option.stats }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">{{ option.description }}</p>
+                        
+                        <!-- Badges de compatibilité -->
+                        <div class="compatibility-badges mb-3">
+                            <span class="badge bg-dark">Совместимость:</span>
+                            {% if 'ml' in option.compatibility %}
+                                <span class="badge bg-primary">ML</span>
+                            {% endif %}
+                            {% if 'zeek' in option.compatibility %}
+                                <span class="badge bg-success">Zeek</span>
+                            {% endif %}
+                            {% if 'expert' in option.compatibility %}
+                                <span class="badge bg-warning">Expert</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Informations spécifiques -->
+                        {% if 'unswnb' in option.id %}
+                        <div class="alert alert-primary small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Для ML анализа доступны <strong>две опции</strong>: новая модель и предобученная
+                        </div>
+                        {% elif option.id == 'network' %}
+                        <div class="alert alert-info small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Для этого типа данных доступен только <strong>новый анализ</strong>
+                        </div>
+                        {% elif option.id == 'custom' %}
+                        <div class="alert alert-warning small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Требуется загрузка файла. Для ML доступна только <strong>новая модель</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer text-center">
+                        <div class="form-check d-inline-block">
+                            <input class="form-check-input" type="radio" 
+                                   name="data_source" value="{{ option.id }}" 
+                                   id="data_{{ option.id }}"
+                                   {% if current_data_source == option.id %}checked{% endif %}
+                                   required>
+                            <label class="form-check-label fw-bold" for="data_{{ option.id }}">
+                                {% if current_data_source == option.id %}
+                                <i class="bi bi-check-circle-fill me-1 text-{{ option.color }}"></i>Выбрано
+                                {% else %}
+                                Выбрать
+                                {% endif %}
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Section d'upload pour custom (affichée seulement si custom est sélectionné) -->
+        <div class="card mt-4" id="customUploadSection" style="display: none;">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="bi bi-upload me-2"></i>Загрузка пользовательских данных</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Файл данных *</label>
+                            <input type="file" class="form-control" name="custom_file" 
+                                   accept=".csv,.json,.pcap,.parquet">
+                            <div class="form-text">
+                                Поддерживаются: CSV, JSON, PCAP, Parquet
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Название набора *</label>
+                            <input type="text" class="form-control" name="data_name" 
+                                   placeholder="Мои сетевые данные" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="mt-4 d-flex justify-content-between">
+            <a href="{% url 'detection_app:analysis_selection' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Изменить метод
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="bi bi-arrow-right me-2"></i>Перейти к настройке {{ method_display }}
+            </button>
+        </div>
+    </form>
+    
+    <!-- Datasets existants -->
+    {% if available_datasets %}
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h6 class="mb-0"><i class="bi bi-folder me-2"></i>Мои наборы данных</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Тип</th>
+                            <th>Размер</th>
+                            <th>Образцы</th>
+                            <th>Дата</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dataset in available_datasets %}
+                        <tr>
+                            <td>
+                                <strong>{{ dataset.name }}</strong><br>
+                                <small class="text-muted">{{ dataset.description|truncatechars:50 }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if dataset.data_type == 'custom' %}warning{% else %}info{% endif %}">
+                                    {{ dataset.get_data_type_display }}
+                                </span>
+                            </td>
+                            <td>{{ dataset.get_file_size_mb|floatformat:1 }} MB</td>
+                            <td>{{ dataset.sample_count|default:"0" }}</td>
+                            <td>{{ dataset.created_at|date:"d.m.Y" }}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-primary" 
+                                        onclick="selectExistingDataset('{{ dataset.data_type }}', '{{ dataset.name }}')">
+                                    <i class="bi bi-check me-1"></i>Использовать
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.steps {
+    display: flex;
+    align-items: center;
+}
+.step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+.step.completed .step-number {
+    background-color: var(--bs-success);
+    color: white;
+}
+.step.active .step-number {
+    background-color: var(--bs-primary);
+    color: white;
+}
+.step:not(.completed):not(.active) .step-number {
+    background-color: var(--bs-secondary);
+    color: white;
+}
+.step-line {
+    height: 3px;
+    flex-grow: 1;
+    margin: 0 10px;
+    margin-top: 18px;
+}
+.step-line.completed {
+    background-color: var(--bs-success);
+}
+.step-line.active {
+    background-color: var(--bs-primary);
+}
+.step-label {
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.data-option-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+.data-option-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.data-option-card.selected-data {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+.compatibility-badges .badge {
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Clic sur une carte sélectionne la source de données
+    document.querySelectorAll('.data-option-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // Ne pas déclencher si clic sur un élément du formulaire
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') {
+                return;
+            }
+            
+            const radio = this.querySelector('.form-check-input');
+            if (radio) {
+                radio.checked = true;
+                updateSelectedCards();
+                toggleCustomUpload();
+            }
+        });
+    });
+    
+    // Mettre à jour l'apparence des cartes sélectionnées
+    function updateSelectedCards() {
+        document.querySelectorAll('.data-option-card').forEach(card => {
+            const radio = card.querySelector('.form-check-input');
+            if (radio && radio.checked) {
+                card.classList.add('selected-data');
+            } else {
+                card.classList.remove('selected-data');
+            }
+        });
+    }
+    
+    // Afficher/masquer la section d'upload pour custom
+    function toggleCustomUpload() {
+        const customSelected = document.querySelector('input[name="data_source"]:checked')?.value === 'custom';
+        const uploadSection = document.getElementById('customUploadSection');
+        if (uploadSection) {
+            uploadSection.style.display = customSelected ? 'block' : 'none';
+            
+            // Rendre les champs requis si custom est sélectionné
+            const fileInput = uploadSection.querySelector('input[name="custom_file"]');
+            const nameInput = uploadSection.querySelector('input[name="data_name"]');
+            
+            if (customSelected) {
+                if (fileInput) fileInput.setAttribute('required', 'required');
+                if (nameInput) nameInput.setAttribute('required', 'required');
+            } else {
+                if (fileInput) fileInput.removeAttribute('required');
+                if (nameInput) nameInput.removeAttribute('required');
+            }
+        }
+    }
+    
+    // Écouter les changements de radio button
+    document.querySelectorAll('input[name="data_source"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            updateSelectedCards();
+            toggleCustomUpload();
+        });
+    });
+    
+    // Sélectionner un dataset existant
+    window.selectExistingDataset = function(dataType, datasetName) {
+        // Trouver le radio button correspondant
+        const radio = document.querySelector(`input[value="${dataType}"]`);
+        if (radio) {
+            radio.checked = true;
+            updateSelectedCards();
+            toggleCustomUpload();
+            
+            // Afficher un message
+            alert(`Выбран набор данных: ${datasetName}`);
+        }
+    };
+    
+    // Initialiser
+    updateSelectedCards();
+    toggleCustomUpload();
+});
+</script>
+{% endblock %}

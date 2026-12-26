@@ -1,0 +1,414 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройка Zeek IDS анализа{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-shield-check me-2"></i>
+                        Настройка анализа Zeek IDS
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success">
+                        <i class="bi bi-shield-check me-2"></i>
+                        <strong>Zeek IDS:</strong> Анализ сетевого трафика в реальном времени или из файла с использованием системы обнаружения вторжений Zeek.
+                    </div>
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.analysis_name.label }}</label>
+                            {{ form.analysis_name }}
+                        </div>
+                        
+                        <!-- Sélection du mode : Capture en direct OU Fichier -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Режим анализа *</label>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="card h-100" id="liveModeCard">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-record-circle display-4 text-primary mb-3"></i>
+                                            <h6>Живой захват</h6>
+                                            <p class="small text-muted">Захват трафика в реальном времени</p>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" 
+                                                       name="data_source" value="capture" 
+                                                       id="liveModeRadio" checked>
+                                                <label class="form-check-label" for="liveModeRadio">
+                                                    Выбрать
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card h-100" id="fileModeCard">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-file-earmark-arrow-up display-4 text-warning mb-3"></i>
+                                            <h6>Загрузка файла</h6>
+                                            <p class="small text-muted">Анализ существующего PCAP или лог файла</p>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" 
+                                                       name="data_source" value="pcap" 
+                                                       id="fileModeRadio">
+                                                <label class="form-check-label" for="fileModeRadio">
+                                                    Выбрать
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section pour capture en direct (visible par défaut) -->
+                        <div id="live-capture-section" class="mb-3 p-3 border rounded">
+                            <h6><i class="bi bi-record-circle me-2"></i>Настройки захвата в реальном времени</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.interface.label }}</label>
+                                    {{ form.interface }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ form.duration.label }}</label>
+                                    {{ form.duration }}
+                                    <small class="form-text text-muted">
+                                        Время захвата трафика (10-3600 секунд)
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section pour fichier PCAP/log (cachée par défaut) -->
+                        <div id="file-upload-section" class="mb-3 p-3 border rounded" style="display: none;">
+                            <h6><i class="bi bi-file-earmark-arrow-up me-2"></i>Загрузка файла</h6>
+                            
+                            <!-- Choix du type de fichier -->
+                            <div class="mb-3">
+                                <label class="form-label">Тип файла *</label>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="card h-100" id="pcapFileCard">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-file-binary display-6 text-info mb-2"></i>
+                                                <h6>PCAP файл</h6>
+                                                <p class="small text-muted">.pcap, .pcapng, .cap</p>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" 
+                                                           name="file_type" value="pcap" 
+                                                           id="pcapFileRadio" checked>
+                                                    <label class="form-check-label" for="pcapFileRadio">
+                                                        Выбрать
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card h-100" id="logFileCard">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-file-text display-6 text-success mb-2"></i>
+                                                <h6>Лог файл</h6>
+                                                <p class="small text-muted">Zeek, Suricata, Syslog</p>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" 
+                                                           name="file_type" value="log" 
+                                                           id="logFileRadio">
+                                                    <label class="form-check-label" for="logFileRadio">
+                                                        Выбрать
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Champ de fichier pour PCAP -->
+                            <div id="pcap-file-field" class="mb-3">
+                                <label for="pcap_file" class="form-label">PCAP файл *</label>
+                                <input type="file" class="form-control" id="pcap_file" name="pcap_file" 
+                                       accept=".pcap,.pcapng,.cap">
+                                <small class="form-text text-muted">
+                                    Поддерживаемые форматы: .pcap, .pcapng, .cap (макс. 100MB)
+                                </small>
+                            </div>
+                            
+                            <!-- Champ de fichier pour log (caché par défaut) -->
+                            <div id="log-file-field" class="mb-3" style="display: none;">
+                                <label for="log_file" class="form-label">Лог файл *</label>
+                                <input type="file" class="form-control" id="log_file" name="log_file" 
+                                       accept=".log,.txt,.json,.csv">
+                                <small class="form-text text-muted">
+                                    Поддерживаемые форматы: Zeek (.log), Suricata (.json), текстовые логи
+                                </small>
+                            </div>
+                            
+                            <!-- Options supplémentaires pour fichiers -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Ограничение пакетов</label>
+                                    <input type="number" class="form-control" name="file_packet_limit" 
+                                           value="10000" min="100" max="1000000">
+                                    <small class="form-text text-muted">
+                                        Максимальное количество пакетов для анализа
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mt-4">
+                                        <input class="form-check-input" type="checkbox" name="parse_metadata" checked>
+                                        <label class="form-check-label">Извлечь метаданные из файла</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Options Zeek (communes aux deux modes) -->
+                        <div class="mb-3 p-3 border rounded bg-light">
+                            <h6><i class="bi bi-gear me-2"></i>Настройки Zeek</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Уровень детализации</label>
+                                    <select name="zeek_detail" class="form-control">
+                                        <option value="minimal">Минимальный</option>
+                                        <option value="normal" selected>Нормальный</option>
+                                        <option value="detailed">Детальный</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Режим работы</label>
+                                    <select name="zeek_mode" class="form-control">
+                                        <option value="passive">Пассивный анализ</option>
+                                        <option value="active" selected>Активный анализ</option>
+                                        <option value="full">Полный анализ</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <label class="form-label">Скрипты Zeek</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="http" checked>
+                                            <label class="form-check-label">HTTP анализ</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="dns" checked>
+                                            <label class="form-check-label">DNS анализ</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="ssl">
+                                            <label class="form-check-label">SSL/TLS анализ</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="ssh">
+                                            <label class="form-check-label">SSH анализ</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="ftp">
+                                            <label class="form-check-label">FTP анализ</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="zeek_scripts" value="smtp">
+                                            <label class="form-check-label">SMTP анализ</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Filtres et options communes -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.packet_limit.label }}</label>
+                                {{ form.packet_limit }}
+                                <small class="form-text text-muted">
+                                    Только для живого захвата (0 = без ограничения)
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ form.protocols.label }}</label>
+                                {{ form.protocols }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.filter_expression.label }}</label>
+                            {{ form.filter_expression }}
+                            <small class="form-text text-muted">
+                                Синтаксис BPF: port 80, host 192.168.1.1, tcp, udp, etc.
+                                <br><span class="text-info">Применяется только к живому захвату</span>
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.detect_anomalies }}
+                                <label class="form-check-label">{{ form.detect_anomalies.label }}</label>
+                            </div>
+                            <div class="form-check">
+                                {{ form.save_packets }}
+                                <label class="form-check-label">{{ form.save_packets.label }}</label>
+                                <small class="form-text text-muted">
+                                    Сохранить захваченный трафик в файл PCAP для будущего анализа
+                                </small>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="generate_alerts" checked>
+                                <label class="form-check-label">Генерировать оповещения в реальном времени</label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-play-circle me-2"></i>
+                                Запустить Zeek анализ
+                            </button>
+                            <a href="{% url 'detection_app:method_selection' 'network' %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Éléments DOM
+    const liveModeRadio = document.getElementById('liveModeRadio');
+    const fileModeRadio = document.getElementById('fileModeRadio');
+    const liveModeCard = document.getElementById('liveModeCard');
+    const fileModeCard = document.getElementById('fileModeCard');
+    const liveSection = document.getElementById('live-capture-section');
+    const fileSection = document.getElementById('file-upload-section');
+    
+    // Fichier PCAP vs Log
+    const pcapFileRadio = document.getElementById('pcapFileRadio');
+    const logFileRadio = document.getElementById('logFileRadio');
+    const pcapFileCard = document.getElementById('pcapFileCard');
+    const logFileCard = document.getElementById('logFileCard');
+    const pcapFileField = document.getElementById('pcap-file-field');
+    const logFileField = document.getElementById('log-file-field');
+    
+    // Fonction pour mettre à jour l'affichage des sections
+    function updateModeSections() {
+        if (liveModeRadio.checked) {
+            // Mode capture en direct
+            liveModeCard.classList.add('border-primary', 'border-3');
+            fileModeCard.classList.remove('border-warning', 'border-3');
+            liveModeCard.classList.remove('border-1');
+            
+            liveSection.style.display = 'block';
+            fileSection.style.display = 'none';
+            
+            // Rendre les champs de capture requis
+            document.querySelector('#id_interface').required = true;
+            document.querySelector('#id_duration').required = true;
+            document.getElementById('pcap_file').required = false;
+            document.getElementById('log_file').required = false;
+        } else {
+            // Mode fichier
+            fileModeCard.classList.add('border-warning', 'border-3');
+            liveModeCard.classList.remove('border-primary', 'border-3');
+            fileModeCard.classList.remove('border-1');
+            
+            liveSection.style.display = 'none';
+            fileSection.style.display = 'block';
+            
+            // Rendre les champs de fichier requis
+            document.querySelector('#id_interface').required = false;
+            document.querySelector('#id_duration').required = false;
+            updateFileTypeFields();
+        }
+    }
+    
+    // Fonction pour mettre à jour les champs de fichier
+    function updateFileTypeFields() {
+        if (pcapFileRadio.checked) {
+            pcapFileCard.classList.add('border-info', 'border-3');
+            logFileCard.classList.remove('border-success', 'border-3');
+            pcapFileCard.classList.remove('border-1');
+            
+            pcapFileField.style.display = 'block';
+            logFileField.style.display = 'none';
+            
+            document.getElementById('pcap_file').required = true;
+            document.getElementById('log_file').required = false;
+        } else {
+            logFileCard.classList.add('border-success', 'border-3');
+            pcapFileCard.classList.remove('border-info', 'border-3');
+            logFileCard.classList.remove('border-1');
+            
+            pcapFileField.style.display = 'none';
+            logFileField.style.display = 'block';
+            
+            document.getElementById('pcap_file').required = false;
+            document.getElementById('log_file').required = true;
+        }
+    }
+    
+    // Événements pour les boutons radio du mode
+    liveModeRadio.addEventListener('change', updateModeSections);
+    fileModeRadio.addEventListener('change', updateModeSections);
+    
+    // Événements pour les cartes du mode
+    liveModeCard.addEventListener('click', function() {
+        liveModeRadio.checked = true;
+        updateModeSections();
+    });
+    fileModeCard.addEventListener('click', function() {
+        fileModeRadio.checked = true;
+        updateModeSections();
+    });
+    
+    // Événements pour les boutons radio du type de fichier
+    pcapFileRadio.addEventListener('change', updateFileTypeFields);
+    logFileRadio.addEventListener('change', updateFileTypeFields);
+    
+    // Événements pour les cartes du type de fichier
+    pcapFileCard.addEventListener('click', function() {
+        pcapFileRadio.checked = true;
+        updateFileTypeFields();
+    });
+    logFileCard.addEventListener('click', function() {
+        logFileRadio.checked = true;
+        updateFileTypeFields();
+    });
+    
+    // Initialisation
+    updateModeSections();
+    updateFileTypeFields();
+});
+</script>
+
+<style>
+.card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+.border-3 {
+    border-width: 3px !important;
+}
+.display-6 {
+    font-size: 2.5rem;
+}
+</style>
+{% endblock %}

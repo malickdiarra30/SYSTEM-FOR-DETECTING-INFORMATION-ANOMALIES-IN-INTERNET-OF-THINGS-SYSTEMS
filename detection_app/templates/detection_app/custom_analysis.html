@@ -1,0 +1,123 @@
+<!-- detection_app/templates/detection_app/custom_analysis.html -->
+{% extends 'base.html' %}
+
+{% block title %}Анализ пользовательских данных - IDS System{% endblock %}
+{% block page_title %}Анализ пользовательских данных{% endblock %}
+{% block icon %}bi-upload{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-upload me-2"></i>Настройка анализа пользовательских данных</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-info mb-4">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Анализ пользовательских данных</strong> - Используйте эту страницу для анализа загруженных вами данных
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="analysis_name" class="form-label">Название анализа</label>
+                                    <input type="text" class="form-control" id="analysis_name" name="analysis_name" 
+                                           value="Анализ моих данных" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="analysis_type" class="form-label">Тип анализа</label>
+                                    <select class="form-select" id="analysis_type" name="analysis_type">
+                                        <option value="signature">Сигнатурный анализ (по правилам)</option>
+                                        <option value="statistical" selected>Статистический анализ</option>
+                                        <option value="behavioral">Поведенческий анализ</option>
+                                        <option value="hybrid">Гибридный анализ</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="preprocessing" class="form-label">Предобработка данных</label>
+                                    <select class="form-select" id="preprocessing" name="preprocessing">
+                                        <option value="none">Без предобработки</option>
+                                        <option value="basic">Базовая очистка</option>
+                                        <option value="advanced" selected>Расширенная обработка</option>
+                                        <option value="unswnb">Конвертация в UNSW-NB15 формат</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sample_size" class="form-label">Размер выборки</label>
+                                    <input type="range" class="form-range" id="sample_size" name="sample_size" 
+                                           min="100" max="100000" step="100" value="5000" 
+                                           oninput="updateSampleSizeValue(this.value)">
+                                    <div class="d-flex justify-content-between">
+                                        <small>100</small>
+                                        <small id="sampleSizeValue">5,000</small>
+                                        <small>100,000</small>
+                                    </div>
+                                    <div class="form-text">
+                                        Количество записей для анализа. Больше данных = лучше точность, но дольше обработка.
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="custom_file" class="form-label">Файл данных (опционально)</label>
+                                    <input type="file" class="form-control" id="custom_file" name="custom_file" 
+                                           accept=".csv,.json,.txt,.pcap">
+                                    <div class="form-text">
+                                        Если не указан, будет использован последний загруженный файл
+                                    </div>
+                                </div>
+                                
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="generate_report" name="generate_report" checked>
+                                    <label class="form-check-label" for="generate_report">
+                                        Сгенерировать подробный отчет
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Важно:</strong> 
+                            <ul class="mb-0 mt-1">
+                                <li>Для пользовательских данных доступен только индивидуальный анализ</li>
+                                <li>ML анализ с двумя опциями доступен только для UNSW-NB15</li>
+                                <li>Рекомендуется использовать UNSW-NB15 формат для лучшей совместимости</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'detection_app:data_acquisition' %}" class="btn btn-outline-secondary me-2">
+                                <i class="bi bi-arrow-left me-2"></i>Выбрать другие данные
+                            </a>
+                            <a href="{% url 'detection_app:analysis_selection' %}?data_source=unswnb_train" 
+                               class="btn btn-outline-primary me-2">
+                                <i class="bi bi-database me-2"></i>Использовать UNSW-NB15
+                            </a>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="bi bi-play-fill me-2"></i>Запустить анализ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateSampleSizeValue(value) {
+    const formatted = parseInt(value).toLocaleString('ru-RU');
+    document.getElementById('sampleSizeValue').textContent = formatted;
+}
+</script>
+{% endblock %}

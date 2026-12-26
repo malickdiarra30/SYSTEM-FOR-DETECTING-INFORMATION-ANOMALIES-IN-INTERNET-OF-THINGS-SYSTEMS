@@ -1,0 +1,233 @@
+<!-- detection_app/templates/detection_app/select_data.html -->
+{% extends 'base.html' %}
+
+{% block title %}Выбор данных - IDS System{% endblock %}
+{% block page_title %}Шаг 2: Выбор данных для анализа{% endblock %}
+{% block icon %}{{ method_icon }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- En-tête -->
+            <div class="card mb-4">
+                <div class="card-header bg-{{ method_color }} text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="bi {{ method_icon }} me-2"></i>
+                            Шаг 2: Выбор данных для анализа
+                        </h4>
+                        <span class="badge bg-light text-dark">{{ method_display }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Выбранный метод:</strong> {{ method_display }}
+                        <a href="{% url 'detection_app:select_method' %}" class="btn btn-sm btn-outline-secondary ms-3">
+                            <i class="bi bi-arrow-left me-1"></i>Изменить метод
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sélecteur de données rapide -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-database me-2"></i>
+                        Быстрый выбор данных
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="row">
+                                <!-- UNSW-NB15 -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">UNSW-NB15</label>
+                                    <div class="d-flex gap-2 mb-3">
+                                        {% if is_ml %}
+                                        <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                onclick="changeDataset('unswnb_train_new')">
+                                            <i class="bi bi-cpu me-1"></i>Обучение (65,865)
+                                        </button>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-outline-{% if is_ml %}success{% else %}primary{% endif %} btn-sm" 
+                                                onclick="changeDataset('unswnb_test_pretrained')">
+                                            <i class="bi bi-robot me-1"></i>Анализ (16,467)
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Edge-IIoTset -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Edge-IIoTset</label>
+                                    <div class="d-flex gap-2 mb-3">
+                                        {% if is_ml %}
+                                        <button type="button" class="btn btn-outline-info btn-sm" 
+                                                onclick="changeDataset('edgeiot_train')">
+                                            <i class="bi bi-cpu me-1"></i>Обучение (65,865)
+                                        </button>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-outline-{% if is_ml %}warning{% else %}info{% endif %} btn-sm" 
+                                                onclick="changeDataset('edgeiot_test')">
+                                            <i class="bi bi-robot me-1"></i>Анализ (16,467)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <button type="button" class="btn btn-outline-info w-100" 
+                                            onclick="changeDataset('network')">
+                                        <i class="bi bi-wifi me-2"></i>Сетевые данные
+                                    </button>
+                                </div>
+                                <div class="col-md-6">
+                                    <button type="button" class="btn btn-outline-warning w-100" 
+                                            onclick="changeDataset('custom')">
+                                        <i class="bi bi-upload me-2"></i>Пользовательские данные
+                                    </button>
+                                </div>
+                            </div>
+                            {% if not is_ml %}
+                            <div class="alert alert-light mt-3 small mb-0">
+                                <i class="bi bi-info-circle text-info me-1"></i>
+                                Для метода {{ method_display }} доступен только режим <strong>Анализ</strong> (предобученная модель).
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="alert alert-info small mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                <strong>Совет:</strong> Выберите набор данных для анализа.
+                                {% if is_ml %}
+                                <br>Вы можете обучить новую модель или использовать предобученную.
+                                {% else %}
+                                <br>Для этого метода используется предобученная модель.
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Options de données détaillées -->
+            <div class="row g-4">
+                {% for option in data_options %}
+                <div class="col-md-4">
+                    <div class="card h-100 data-card border-{{ option.color }} {% if option.id == selected_data %}selected{% endif %}" 
+                         data-data-id="{{ option.id }}">
+                        <div class="card-header bg-{{ option.color }} text-white">
+                            <h5 class="mb-0">
+                                <i class="bi {{ option.icon }} me-2"></i>
+                                {{ option.name }}
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <p>{{ option.description }}</p>
+                            <p class="text-muted small mb-3">
+                                <i class="bi bi-bar-chart me-1"></i> {{ option.samples }}
+                            </p>
+                            {% if 'Обучение' in option.name and not is_ml %}
+                            <div class="alert alert-warning small mb-0">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Доступно только для метода ML
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer text-center">
+                            {% if 'Обучение' in option.name and not is_ml %}
+                            <button class="btn btn-secondary w-100" disabled>
+                                <i class="bi bi-lock me-2"></i>Недоступно
+                            </button>
+                            {% else %}
+                            <a href="
+                                {% if 'edgeiot' in option.id %}
+                                    {% url 'detection_app:edgeiot_configuration' %}?data_mode={% if 'train' in option.id %}train{% else %}test{% endif %}
+                                {% elif 'unswnb' in option.id %}
+                                    {% url 'detection_app:configuration_page' option.id method %}
+                                {% else %}
+                                    {% url 'detection_app:configuration_page' option.id method %}
+                                {% endif %}
+                            " class="btn btn-{{ option.color }} w-100">
+                                <i class="bi bi-gear me-2"></i>Настроить анализ
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Navigation -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'detection_app:select_method' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Назад к выбору метода
+                        </a>
+                        <div>
+                            <span class="text-muted me-3 small">
+                                <i class="bi bi-info-circle"></i> 
+                                {% if is_ml %}
+                                Вы можете обучить новую модель или использовать предобученную
+                                {% else %}
+                                Для {{ method_display }} доступен только анализ (предобученная модель)
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Fonction pour changer rapidement le dataset
+function changeDataset(dataType) {
+    window.location.href = `/detection/analysis/${dataType}/method/`;
+}
+
+// Mettre en évidence la carte actuellement sélectionnée
+document.addEventListener('DOMContentLoaded', function() {
+    const currentPath = window.location.pathname;
+    let currentDataType = '';
+    
+    if (currentPath.includes('unswnb_train_new')) currentDataType = 'unswnb_train_new';
+    else if (currentPath.includes('unswnb_test_pretrained')) currentDataType = 'unswnb_test_pretrained';
+    else if (currentPath.includes('edgeiot_train')) currentDataType = 'edgeiot_train';
+    else if (currentPath.includes('edgeiot_test')) currentDataType = 'edgeiot_test';
+    else if (currentPath.includes('network')) currentDataType = 'network';
+    else if (currentPath.includes('custom')) currentDataType = 'custom';
+    
+    if (currentDataType) {
+        const currentCard = document.querySelector(`.data-card[data-data-id="${currentDataType}"]`);
+        if (currentCard) {
+            currentCard.classList.add('selected');
+            currentCard.style.borderWidth = '3px';
+        }
+    }
+});
+</script>
+
+<style>
+.data-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.data-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.data-card.selected {
+    border-width: 3px !important;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+.card-footer .btn {
+    transition: all 0.2s ease;
+}
+</style>
+{% endblock %}

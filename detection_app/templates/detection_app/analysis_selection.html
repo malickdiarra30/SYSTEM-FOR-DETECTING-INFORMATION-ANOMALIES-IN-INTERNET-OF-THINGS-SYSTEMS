@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Выбор типа данных для анализа{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Titre -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-database me-2"></i>
+                        Шаг 1: Выбор типа данных для анализа
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Важно:</strong> Выберите тип данных, затем метод анализа.
+                        <br>
+                        <small>Все наборы данных имеют одинаковый размер: 65,865 для обучения / 16,467 для тестирования.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UNSW-NB15 Options -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-database me-2"></i>
+                        Набор данных UNSW-NB15
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-primary">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-cpu me-2"></i>
+                                        UNSW-NB15 (Обучение)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Обучение новой ML модели на UNSW-NB15</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> 65,865 записей, 10 типов атак
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'unswnb_train_new' %}" 
+                                       class="btn btn-primary w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-success">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-robot me-2"></i>
+                                        UNSW-NB15 (Анализ)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Анализ с предобученной моделью</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> 16,467 записей, 10 типов атак
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'unswnb_test_pretrained' %}" 
+                                       class="btn btn-success w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edge-IIoTset Options -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-wifi me-2"></i>
+                        Набор данных Edge-IIoTset (IoT: MQTT, Modbus)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-cpu me-2"></i>
+                                        Edge-IIoTset (Обучение)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Обучение новой ML модели на Edge-IIoTset</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> 65,865 записей, 15 типов атак
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'edgeiot_train' %}" 
+                                       class="btn btn-info w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-warning">
+                                <div class="card-header bg-warning text-dark">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-robot me-2"></i>
+                                        Edge-IIoTset (Анализ)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Анализ с предобученной моделью</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> 16,467 записей, 15 типов атак
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'edgeiot_test' %}" 
+                                       class="btn btn-warning w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Autres options -->
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-folder me-2"></i>
+                        Другие источники данных
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-wifi me-2"></i>
+                                        Сетевые данные
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Анализ сетевого трафика в реальном времени</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> Захват трафика, ML анализ
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'network' %}" 
+                                       class="btn btn-info w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-warning">
+                                <div class="card-header bg-warning text-dark">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-upload me-2"></i>
+                                        Пользовательские данные
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p>Загрузите свои данные для анализа</p>
+                                    <p class="text-muted small mb-3">
+                                        <i class="bi bi-bar-chart me-1"></i> CSV формат, все методы
+                                    </p>
+                                </div>
+                                <div class="card-footer">
+                                    <a href="{% url 'detection_app:method_selection' 'custom' %}" 
+                                       class="btn btn-warning w-100">
+                                        Выбрать <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.card-footer {
+    background: transparent;
+    border-top: none;
+}
+</style>
+{% endblock %}
