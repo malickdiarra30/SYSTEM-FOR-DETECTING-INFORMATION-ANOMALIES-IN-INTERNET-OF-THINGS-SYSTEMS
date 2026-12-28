@@ -1,6 +1,7 @@
 # requirements_windows.txt - Compatible Python 3.14
 Django==4.2.0
 django-crispy-forms==2.0
+crispy-bootstrap5>=2023.10
 django-environ==0.11.2
 pandas==2.2.3
 numpy==2.2.4
